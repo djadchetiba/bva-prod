@@ -1,0 +1,132 @@
+<script setup>
+import MainLayout from '@/components/layout/MainLayout.vue'
+import { ref, onMounted } from 'vue'
+import { Bar } from 'vue-chartjs'
+import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale } from 'chart.js'
+import api from '@/services/api'
+
+ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
+
+const chartData = ref({
+  labels: [],
+  datasets: [{
+    label: 'Order Count',
+    data: [],
+    backgroundColor: [
+      'rgba(45, 212, 191, 0.8)',
+      'rgba(59, 130, 246, 0.8)',
+      'rgba(245, 158, 11, 0.8)',
+      'rgba(168, 85, 247, 0.8)'
+    ],
+    borderWidth: 0,
+    borderRadius: 4
+  }]
+})
+
+const chartOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { display: false }
+  },
+  scales: {
+    y: {
+      grid: { color: 'rgba(255,255,255,0.05)' },
+      ticks: { color: 'rgba(255,255,255,0.5)' }
+    },
+    x: {
+      grid: { display: false },
+      ticks: { color: 'rgba(255,255,255,0.5)' }
+    }
+  }
+}
+
+const serviceStats = ref([])
+
+onMounted(async () => {
+  try {
+    const { data } = await api.get('/reports/services-breakdown')
+    serviceStats.value = data || []
+    chartData.value = {
+      labels: data.map(s => s.service_name || s.name),
+      datasets: [{
+        label: 'Order Count',
+        data: data.map(s => s.count),
+        backgroundColor: [
+          'rgba(45, 212, 191, 0.8)',
+          'rgba(59, 130, 246, 0.8)',
+          'rgba(245, 158, 11, 0.8)',
+          'rgba(168, 85, 247, 0.8)'
+        ],
+        borderWidth: 0,
+        borderRadius: 4
+      }]
+    }
+  } catch (err) {
+    console.error('Failed to load reports', err)
+  }
+})
+</script>
+
+<template>
+  <MainLayout>
+    <div class="space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-2xl font-bold text-white">Reports</h2>
+          <p class="text-gray-400 text-sm mt-1">Analytics and service breakdowns.</p>
+        </div>
+        <select class="input-base w-48 text-sm">
+          <option>This Month</option>
+          <option>Last Month</option>
+          <option>This Year</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 card-base">
+          <h3 class="text-lg font-bold text-white mb-6">Orders per Service</h3>
+          <div class="h-80">
+            <Bar :data="chartData" :options="chartOptions" />
+          </div>
+        </div>
+
+        <div class="card-base p-0 overflow-hidden flex flex-col">
+          <div class="p-6 border-b border-white/5">
+            <h3 class="text-lg font-bold text-white">Service Breakdown</h3>
+          </div>
+          <div class="flex-1 overflow-y-auto">
+            <table class="w-full text-left">
+              <thead>
+                <tr>
+                  <th class="table-header">Service</th>
+                  <th class="table-header text-right">Orders</th>
+                  <th class="table-header text-right">%</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/5">
+                <tr v-for="stat in serviceStats" :key="stat.name" class="table-row">
+                  <td class="table-cell">
+                    <span class="flex items-center text-sm font-medium text-white">
+                      <div class="w-2 h-2 rounded-full mr-2" :class="{
+                        'bg-[var(--color-primary)]': stat.percentage > 40,
+                        'bg-blue-500': stat.percentage <= 40 && stat.percentage > 20,
+                        'bg-amber-500': stat.percentage <= 20 && stat.percentage > 10,
+                        'bg-purple-500': stat.percentage <= 10
+                      }"></div>
+                      {{ stat.name }}
+                    </span>
+                  </td>
+                  <td class="table-cell text-right text-gray-300 font-medium">{{ stat.count }}</td>
+                  <td class="table-cell text-right">
+                    <span class="badge bg-white/5 text-gray-300">{{ stat.percentage }}%</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </MainLayout>
+</template>

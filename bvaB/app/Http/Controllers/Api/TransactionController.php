@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Transaction;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class TransactionController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $query = Transaction::query()->with(['recorder', 'order'])->latest();
+        foreach (['type', 'category'] as $filter) {
+            if ($request->filled($filter)) {
+                $query->where($filter, $request->input($filter));
+            }
+        }
+        if ($request->filled('from_date')) {
+            $query->whereDate('date', '>=', $request->input('from_date'));
+        }
+        if ($request->filled('to_date')) {
+            $query->whereDate('date', '<=', $request->input('to_date'));
+        }
+        return response()->json($query->paginate(20));
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'reference' => ['nullable', 'string', 'max:255'],
+            'type' => ['required', Rule::in(['cash_in', 'cash_out'])],
+            'category' => ['required', Rule::in(['client_payment', 'supplier_payment', 'expense', 'other'])],
+            'amount' => ['required', 'numeric', 'min:0'],
+            'order_id' => ['nullable', 'exists:orders,id'],
+            'date' => ['required', 'date'],
+            'notes' => ['nullable', 'string'],
+        ]);
+        $validated['reference'] = $validated['reference'] ?? sprintf('INV-%s-%04d', now()->year, (Transaction::max('id') ?? 0) + 1);
+        $validated['recorded_by'] = $request->user()->id;
+        $transaction = Transaction::create($validated);
+        return response()->json($transaction->load(['recorder', 'order']), 201);
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(Transaction $transaction): JsonResponse
+    {
+        return response()->json($transaction->load(['recorder', 'order']));
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, Transaction $transaction): JsonResponse
+    {
+        $validated = $request->validate([
+            'reference' => ['sometimes', 'string', 'max:255'],
+            'type' => ['sometimes', Rule::in(['cash_in', 'cash_out'])],
+            'category' => ['sometimes', Rule::in(['client_payment', 'supplier_payment', 'expense', 'other'])],
+            'amount' => ['sometimes', 'numeric', 'min:0'],
+            'order_id' => ['nullable', 'exists:orders,id'],
+            'date' => ['sometimes', 'date'],
+            'notes' => ['nullable', 'string'],
+        ]);
+        $transaction->update($validated);
+        return response()->json($transaction->refresh()->load(['recorder', 'order']));
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(Request $request, Transaction $transaction): JsonResponse
+    {
+        if ($request->user()->role !== 'admin') {
+            abort(403);
+        }
+        $transaction->delete();
+        return response()->json(['message' => 'Transaction deleted.']);
+    }
+}
