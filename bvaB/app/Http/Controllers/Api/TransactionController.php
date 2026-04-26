@@ -18,11 +18,26 @@ class TransactionController extends Controller
                 $query->where($filter, $request->input($filter));
             }
         }
-        if ($request->filled('from_date')) {
-            $query->whereDate('date', '>=', $request->input('from_date'));
-        }
-        if ($request->filled('to_date')) {
-            $query->whereDate('date', '<=', $request->input('to_date'));
+        $period = $request->query('period', 'all_time');
+
+        if ($period !== 'all_time') {
+            $dateFrom = match ($period) {
+                'daily' => now()->startOfDay(),
+                'weekly' => now()->startOfWeek(),
+                'monthly' => now()->startOfMonth(),
+                'yearly' => now()->startOfYear(),
+                default => null,
+            };
+            if ($dateFrom) {
+                $query->whereDate('date', '>=', $dateFrom);
+            }
+        } else {
+            if ($request->filled('from_date')) {
+                $query->whereDate('date', '>=', $request->input('from_date'));
+            }
+            if ($request->filled('to_date')) {
+                $query->whereDate('date', '<=', $request->input('to_date'));
+            }
         }
         return response()->json($query->paginate(20));
     }

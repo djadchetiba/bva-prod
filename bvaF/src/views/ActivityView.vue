@@ -1,26 +1,44 @@
 <script setup>
 import MainLayout from '@/components/layout/MainLayout.vue'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import api from '@/services/api'
 
 const activities = ref([])
+const period = ref('all_time')
 
-onMounted(async () => {
+const fetchActivities = async () => {
   try {
-    const { data } = await api.get('/activity')
+    const { data } = await api.get('/activity', { params: { period: period.value } })
     activities.value = data.data || data
   } catch (err) {
     console.error('Failed to load activity log', err)
   }
+}
+
+onMounted(() => {
+  fetchActivities()
+})
+
+watch(period, () => {
+  fetchActivities()
 })
 </script>
 
 <template>
   <MainLayout>
     <div class="space-y-6">
-      <div>
-        <h2 class="text-2xl font-bold text-white">Activity Log</h2>
-        <p class="text-gray-400 text-sm mt-1">Audit trail of system actions.</p>
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="page-title">Activity Log</h2>
+          <p class="page-subtitle mt-1">Audit trail of system actions.</p>
+        </div>
+        <select v-model="period" class="input-base w-40 text-sm py-1.5 appearance-none cursor-pointer">
+          <option value="all_time">All Time</option>
+          <option value="daily">Today</option>
+          <option value="weekly">This Week</option>
+          <option value="monthly">This Month</option>
+          <option value="yearly">This Year</option>
+        </select>
       </div>
 
       <div class="card-base p-0 overflow-hidden">

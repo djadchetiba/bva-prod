@@ -22,8 +22,8 @@ class Order extends Model
     protected function casts(): array
     {
         return [
-            'deposit_amount' => 'decimal:2',
-            'total_amount' => 'decimal:2',
+            'deposit_amount' => 'integer',
+            'total_amount' => 'integer',
             'locked_at' => 'datetime',
         ];
     }

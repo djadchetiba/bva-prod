@@ -42,7 +42,7 @@ const filteredOrders = computed(() => {
   if (filters.value.search) {
     const s = filters.value.search.toLowerCase()
     list = list.filter(o => 
-      String(o.reference || o.id).toLowerCase().includes(s) || 
+      String(o.id).toLowerCase().includes(s) || 
       (o.agent && o.agent.name && o.agent.name.toLowerCase().includes(s)) ||
       (o.service && o.service.name && o.service.name.toLowerCase().includes(s)) ||
       o.order_members?.some(m => `${m.first_name} ${m.last_name}`.toLowerCase().includes(s))
@@ -52,7 +52,7 @@ const filteredOrders = computed(() => {
 })
 
 const formatCurrency = (amount) => {
-  return new Intl.NumberFormat('fr-DZ', { style: 'currency', currency: 'DZD' }).format(amount || 0)
+  return Math.round(amount || 0) + ' DZD'
 }
 
 const getStatusClass = (status) => {
@@ -84,17 +84,11 @@ const getMainClient = (order) => {
       <!-- Header Area -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 class="text-2xl font-bold text-white">Orders</h2>
-          <p class="text-gray-400 text-sm mt-1">Manage and track all visa applications.</p>
+          <h2 class="page-title">Orders</h2>
+          <p class="page-subtitle mt-1">Manage and track all visa applications.</p>
         </div>
         <div class="flex items-center gap-3">
-          <button class="btn-secondary flex items-center gap-2">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-            Export
-          </button>
-          <router-link v-if="auth.role !== 'accountant'" to="/orders/new" class="btn-primary flex items-center gap-2">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-            New Order
+          <router-link v-if="auth.role !== 'accountant'" to="/orders/new" class="btn-primary flex items-center gap-2">New Order
           </router-link>
         </div>
       </div>
@@ -114,12 +108,7 @@ const getMainClient = (order) => {
         </div>
         <div class="p-3 border-t border-white/5 sm:border-t-0 sm:border-l sm:w-72">
           <div class="relative">
-            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
-            <input type="text" v-model="filters.search" class="input-base pl-9 h-9 text-sm" placeholder="Search reference or client..." />
+            <input type="text" v-model="filters.search" placeholder="Search orders..." class="input-base h-9 text-sm px-3" />
           </div>
         </div>
       </div>
@@ -130,7 +119,6 @@ const getMainClient = (order) => {
           <table class="w-full text-left border-collapse">
             <thead>
               <tr>
-                <th class="table-header">Reference</th>
                 <th class="table-header">Client</th>
                 <th class="table-header">Service</th>
                 <th class="table-header">Agent</th>
@@ -143,10 +131,9 @@ const getMainClient = (order) => {
             <tbody>
               <tr v-for="order in filteredOrders" :key="order.id" class="table-row group">
                 <td class="table-cell font-medium text-[var(--color-primary)]">
-                  <router-link v-if="auth.role !== 'accountant'" :to="`/orders/${order.id}`" class="hover:underline">{{ order.reference || order.id }}</router-link>
-                  <span v-else>{{ order.reference || order.id }}</span>
+                  <router-link v-if="auth.role !== 'accountant'" :to="`/orders/${order.id}`" class="order-link">{{ getMainClient(order) }}</router-link>
+                  <span v-else>{{ getMainClient(order) }}</span>
                 </td>
-                <td class="table-cell font-medium text-[var(--color-text-primary)]">{{ getMainClient(order) }}</td>
                 <td class="table-cell">
                   <span class="flex items-center text-sm text-[var(--color-text-secondary)]">
                     <div class="w-1.5 h-1.5 rounded-full bg-blue-500 mr-2"></div>
@@ -162,14 +149,7 @@ const getMainClient = (order) => {
                 <td class="table-cell text-right font-medium text-[var(--color-text-primary)]">{{ formatCurrency(order.total_amount) }}</td>
                 <td class="table-cell text-right text-sm text-[var(--color-text-secondary)]">{{ new Date(order.created_at).toLocaleDateString() }}</td>
                 <td class="table-cell text-center">
-                  <div v-if="auth.role !== 'accountant'" class="flex justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                    <router-link :to="`/orders/${order.id}`" class="p-1 text-gray-400 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary)]/10 rounded transition-colors mr-1">
-                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                    </router-link>
-                  </div>
+                  <router-link v-if="auth.role !== 'accountant'" :to="`/orders/${order.id}`" class="text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] transition-colors">View →</router-link>
                 </td>
               </tr>
             </tbody>

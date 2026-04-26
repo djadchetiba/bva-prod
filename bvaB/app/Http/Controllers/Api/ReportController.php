@@ -8,15 +8,32 @@ use App\Models\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
+use Illuminate\Http\Request;
+
 class ReportController extends Controller
 {
-    public function servicesBreakdown(): JsonResponse
+    public function servicesBreakdown(Request $request): JsonResponse
     {
-        $rows = Order::query()
+        $period = $request->query('period', 'all_time');
+        $query = Order::query()
             ->select('services.id as service_id', 'services.name as service_name', DB::raw('count(orders.id) as count'))
             ->join('services', 'services.id', '=', 'orders.service_id')
-            ->groupBy('services.id', 'services.name')
-            ->get();
+            ->groupBy('services.id', 'services.name');
+
+        if ($period !== 'all_time') {
+            $dateFrom = match ($period) {
+                'daily' => now()->startOfDay(),
+                'weekly' => now()->startOfWeek(),
+                'monthly' => now()->startOfMonth(),
+                'yearly' => now()->startOfYear(),
+                default => null,
+            };
+            if ($dateFrom) {
+                $query->where('orders.created_at', '>=', $dateFrom);
+            }
+        }
+
+        $rows = $query->get();
 
         $total = max($rows->sum('count'), 1);
         $result = $rows->map(fn ($row) => [

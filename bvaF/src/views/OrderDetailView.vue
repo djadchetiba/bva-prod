@@ -5,6 +5,7 @@ import { useOrdersStore } from '@/stores/orders'
 import { useAuthStore } from '@/stores/auth'
 import { useServicesStore } from '@/stores/services'
 import { useRoute, useRouter } from 'vue-router'
+import api from '@/services/api'
 
 const ordersStore = useOrdersStore()
 const auth = useAuthStore()
@@ -104,8 +105,24 @@ const deleteOrder = async () => {
   }
 }
 
+const downloadReceipt = async () => {
+  try {
+    const response = await api.get(`/orders/${orderId}/receipt`, { responseType: 'blob' })
+    const url = window.URL.createObjectURL(new Blob([response.data]))
+    const link = document.createElement('a')
+    link.href = url
+    link.setAttribute('download', `receipt-${order.value.id}.pdf`)
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    window.URL.revokeObjectURL(url)
+  } catch (e) {
+    alert('Failed to download receipt.')
+  }
+}
+
 const formatCurrency = (amount) => {
-  return new Intl.NumberFormat('fr-DZ', { style: 'currency', currency: 'DZD' }).format(amount || 0)
+  return Math.round(amount || 0) + ' DZD'
 }
 
 const getStatusClass = (status) => {
@@ -129,40 +146,27 @@ const getStatusClass = (status) => {
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div class="flex items-center gap-3">
-            <button @click="$router.back()" class="text-gray-400 hover:text-white transition-colors">
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
-            </button>
-            <h2 class="text-2xl font-bold text-[var(--color-text-primary)]">{{ order.reference || order.id }}</h2>
+            <button @click="$router.back()" class="text-sm text-gray-400 hover:text-[var(--color-text-primary)] transition-colors">← Back</button>
+            <h2 class="page-title">Order Details #{{ order.id }}</h2>
             <span class="badge uppercase" :class="getStatusClass(order.payment_status)">
               {{ order.payment_status === 'no_payment' ? 'PENDING' : (order.payment_status || '').toUpperCase() }}
             </span>
           </div>
-          <p class="text-[var(--color-text-secondary)] text-sm mt-1 ml-8">Created by {{ order.agent?.name }} on {{ new Date(order.created_at).toLocaleString() }}</p>
+          <p class="page-subtitle mt-1 ml-8">Created by {{ order.agent?.name }} on {{ new Date(order.created_at).toLocaleString() }}</p>
         </div>
         <div class="flex items-center gap-3 flex-wrap">
           <!-- Lock status badge -->
-          <div v-if="!isLocked" class="bg-green-500/10 text-green-400 px-3 py-1.5 rounded-lg text-sm border border-green-500/20 flex items-center gap-1.5 font-mono">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" /></svg>
-            <span>{{ remainingTime }}</span>
+          <div v-if="!isLocked" class="bg-green-500/10 text-green-400 px-3 py-1.5 rounded-lg text-sm border border-green-500/20 flex items-center gap-1.5 font-mono"><span>{{ remainingTime }}</span>
           </div>
-          <div v-else class="bg-red-500/10 text-red-400 px-3 py-1.5 rounded-lg text-sm border border-red-500/20 flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-            Locked
+          <div v-else class="bg-red-500/10 text-red-400 px-3 py-1.5 rounded-lg text-sm border border-red-500/20 flex items-center gap-1.5">Locked
           </div>
 
           <!-- Action buttons -->
-          <button v-if="!isLocked && !editing" @click="startEdit" class="btn-primary px-4 py-2 text-sm flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
-            Edit
+          <button v-if="!isLocked && !editing" @click="startEdit" class="btn-primary px-4 py-2 text-sm flex items-center gap-1.5">Edit
           </button>
-          <button v-if="auth.role === 'admin'" @click="deleteOrder" class="btn-danger px-4 py-2 text-sm flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-            Delete
+          <button v-if="auth.role === 'admin'" @click="deleteOrder" class="btn-danger px-4 py-2 text-sm flex items-center gap-1.5">Delete
           </button>
-          <a :href="`${$api?.defaults?.baseURL || 'http://localhost:8000/api'}/orders/${order.id}/receipt`" target="_blank" class="btn-secondary flex items-center gap-2 text-sm">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-            PDF
-          </a>
+          <button @click="downloadReceipt" class="btn-secondary flex items-center gap-2 text-sm">Download PDF</button>
         </div>
       </div>
 
@@ -175,13 +179,13 @@ const getStatusClass = (status) => {
         <p v-if="editError" class="text-red-400 text-sm bg-red-400/10 border border-red-400/20 rounded px-3 py-2">{{ editError }}</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs text-[var(--color-text-secondary)] uppercase tracking-wider mb-1">Service</label>
+            <label class="form-label">Service</label>
             <select v-model="editForm.service_id" class="input-base">
-              <option v-for="s in servicesStore.services" :key="s.id" :value="s.id">{{ s.name }} — {{ Number(s.price).toLocaleString() }} DZD</option>
+              <option v-for="s in servicesStore.services" :key="s.id" :value="s.id">{{ s.name }} — {{ Math.round(s.price || 0) }} DZD</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs text-[var(--color-text-secondary)] uppercase tracking-wider mb-1">Payment Status</label>
+            <label class="form-label">Payment Status</label>
             <select v-model="editForm.payment_status" class="input-base">
               <option value="paid">Paid</option>
               <option value="deposit">Deposit</option>
@@ -190,11 +194,11 @@ const getStatusClass = (status) => {
             </select>
           </div>
           <div v-if="editForm.payment_status === 'deposit'">
-            <label class="block text-xs text-[var(--color-text-secondary)] uppercase tracking-wider mb-1">Deposit Amount</label>
+            <label class="form-label">Deposit Amount</label>
             <input type="number" v-model="editForm.deposit_amount" class="input-base" min="0" />
           </div>
           <div class="md:col-span-2">
-            <label class="block text-xs text-[var(--color-text-secondary)] uppercase tracking-wider mb-1">Notes</label>
+            <label class="form-label">Notes</label>
             <textarea v-model="editForm.notes" rows="2" class="input-base resize-none"></textarea>
           </div>
         </div>
@@ -215,7 +219,7 @@ const getStatusClass = (status) => {
               <h3 class="text-sm font-bold text-[var(--color-text-primary)] uppercase tracking-wider">Applicants ({{ order.order_members?.length || 0 }})</h3>
             </div>
             <div class="p-6 space-y-4">
-              <div v-for="(member, idx) in order.order_members" :key="idx" class="p-4 rounded-xl border border-white/5 bg-white/[0.02] flex items-start gap-4">
+              <div v-for="(member, idx) in order.order_members" :key="idx" class="p-4 rounded-lg border border-white/5 bg-white/[0.02] flex items-start gap-4">
                 <div class="w-10 h-10 rounded-full bg-[var(--color-surface-2)] flex items-center justify-center text-[var(--color-primary)] font-bold text-lg shrink-0">
                   {{ member.first_name?.charAt(0) }}
                 </div>
@@ -227,7 +231,8 @@ const getStatusClass = (status) => {
                   <div class="mt-2 grid grid-cols-2 gap-4 text-sm text-[var(--color-text-secondary)]">
                     <div v-if="member.phone">Phone: <span class="text-[var(--color-text-primary)]">{{ member.phone }}</span></div>
                     <div v-if="member.passport_number">Passport: <span class="text-[var(--color-text-primary)]">{{ member.passport_number }}</span></div>
-                    <div v-if="member.passport_wilaya">Wilaya: <span class="text-[var(--color-text-primary)]">{{ member.passport_wilaya }}</span></div>
+                    <div v-if="member.passport_expiry">Expiry: <span class="text-[var(--color-text-primary)]">{{ new Date(member.passport_expiry).toLocaleDateString() }}</span></div>
+                    <div v-if="member.passport_wilaya">Place of Extraction: <span class="text-[var(--color-text-primary)]">{{ member.passport_wilaya }}</span></div>
                   </div>
                 </div>
               </div>

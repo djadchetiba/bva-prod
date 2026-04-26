@@ -77,6 +77,25 @@ class OrderController extends Controller
             ]);
         }
 
+        $paymentAmount = 0;
+        if ($validated['payment_status'] === 'paid') {
+            $paymentAmount = $service->price * $membersCount;
+        } elseif ($validated['payment_status'] === 'deposit') {
+            $paymentAmount = $validated['deposit_amount'] ?? 0;
+        }
+
+        if ($paymentAmount > 0) {
+            Transaction::create([
+                'type'        => 'cash_in',
+                'category'    => 'client_payment',
+                'amount'      => $paymentAmount,
+                'recorded_by' => $request->user()->id,
+                'order_id'    => $order->id,
+                'date'        => today(),
+                'notes'       => 'Initial payment for order ' . $order->reference,
+            ]);
+        }
+
         return response()->json($order->load(['service', 'agent', 'order_members']), 201);
     }
 
@@ -110,7 +129,34 @@ class OrderController extends Controller
             $service = Service::findOrFail($validated['service_id']);
             $validated['total_amount'] = $service->price * max($order->order_members()->count(), 1);
         }
+        $oldStatus = $order->payment_status;
+        $oldDeposit = $order->deposit_amount;
+        
         $order->update($validated);
+
+        // Compute additional payment if status changed
+        $additionalPayment = 0;
+        if ($order->payment_status === 'paid' && $oldStatus !== 'paid') {
+            $previouslyPaid = $oldStatus === 'deposit' ? $oldDeposit : 0;
+            $additionalPayment = $order->total_amount - $previouslyPaid;
+        } elseif ($order->payment_status === 'deposit' && $oldStatus !== 'deposit') {
+            $additionalPayment = $order->deposit_amount;
+        } elseif ($order->payment_status === 'deposit' && $oldStatus === 'deposit') {
+            $additionalPayment = $order->deposit_amount - $oldDeposit;
+        }
+
+        if ($additionalPayment > 0) {
+            Transaction::create([
+                'type'        => 'cash_in',
+                'category'    => 'client_payment',
+                'amount'      => $additionalPayment,
+                'recorded_by' => $user->id,
+                'order_id'    => $order->id,
+                'date'        => today(),
+                'notes'       => 'Additional payment for order ' . $order->reference,
+            ]);
+        }
+
         return response()->json($order->refresh()->load(['service', 'agent', 'order_members']));
     }
 
@@ -124,6 +170,6 @@ class OrderController extends Controller
     {
         $order->load(['service', 'agent', 'order_members']);
         $pdf = Pdf::loadView('pdf.order-receipt', ['order' => $order]);
-        return $pdf->download("{$order->reference}.pdf");
+        return $pdf->download("commande-{$order->id}.pdf");
     }
 }

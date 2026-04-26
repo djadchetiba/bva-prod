@@ -12,11 +12,20 @@ class ActivityLogController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = ActivityLog::query()->with('user')->latest('created_at');
+        $period = $request->query('period', 'all_time');
 
-        if ($request->filled('date')) {
-            $query->whereDate('created_at', $request->input('date'));
-        } else {
-            $query->whereDate('created_at', today());
+        if ($period !== 'all_time') {
+            $dateFrom = match ($period) {
+                'daily' => now()->startOfDay(),
+                'weekly' => now()->startOfWeek(),
+                'monthly' => now()->startOfMonth(),
+                'yearly' => now()->startOfYear(),
+                default => null,
+            };
+            
+            if ($dateFrom) {
+                $query->where('created_at', '>=', $dateFrom);
+            }
         }
 
         return response()->json($query->paginate(50));

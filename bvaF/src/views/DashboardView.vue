@@ -1,7 +1,7 @@
 <script setup>
 import MainLayout from '@/components/layout/MainLayout.vue'
 import { useAuthStore } from '@/stores/auth'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import api from '@/services/api'
 
 const auth = useAuthStore()
@@ -12,20 +12,24 @@ const stats = ref({
   cashOut: 0,
   netBalance: 0,
   openFiles: 0,
+  trends: {}
 })
 
 const latestOrders = ref([])
 const todayCashIn = ref(0)
 const loading = ref(true)
+const period = ref('all_time')
 
-onMounted(async () => {
+const fetchDashboardData = async () => {
+  loading.value = true
   try {
-    const { data } = await api.get('/dashboard')
+    const { data } = await api.get('/dashboard', { params: { period: period.value } })
     stats.value.totalOrders = data.total_orders || 0
-    stats.value.cashIn = data.today_cash_in || 0 // Assuming backend returns total or today depending on structure
-    stats.value.cashOut = data.today_cash_out || 0
-    stats.value.netBalance = (data.today_cash_in || 0) - (data.today_cash_out || 0)
+    stats.value.cashIn = data.cash_in || 0
+    stats.value.cashOut = data.cash_out || 0
+    stats.value.netBalance = (data.cash_in || 0) - (data.cash_out || 0)
     stats.value.openFiles = data.open_files || 0
+    stats.value.trends = data.trends || {}
     latestOrders.value = data.latest_orders || []
     todayCashIn.value = data.today_cash_in || 0
   } catch (err) {
@@ -33,10 +37,18 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+}
+
+onMounted(() => {
+  fetchDashboardData()
+})
+
+watch(period, () => {
+  fetchDashboardData()
 })
 
 const formatCurrency = (amount) => {
-  return new Intl.NumberFormat('fr-DZ', { style: 'currency', currency: 'DZD' }).format(amount || 0)
+  return Math.round(amount || 0) + ' DZD'
 }
 
 const getStatusClass = (status) => {
@@ -67,12 +79,12 @@ const getMainClient = (order) => {
     <div class="space-y-6">
       
       <!-- Hero Card -->
-      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[var(--color-surface)] to-[var(--color-surface-2)] border border-white/10 p-8 shadow-lg">
+      <div class="relative overflow-hidden rounded-lg bg-gradient-to-r from-[var(--color-surface)] to-[var(--color-surface-2)] border border-white/10 p-8 shadow-lg">
         <div class="absolute top-0 right-0 -mt-4 -mr-4 w-32 h-32 bg-[var(--color-primary)] opacity-10 rounded-full blur-3xl pointer-events-none"></div>
         <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
-            <h2 class="text-2xl font-bold text-white mb-2">Welcome back, {{ auth.user?.name || 'Agent' }}</h2>
-            <p class="text-gray-400">Here's what's happening with your agency today.</p>
+            <h2 class="page-title mb-2">Welcome back, {{ auth.user?.name || 'Agent' }}</h2>
+            <p class="page-subtitle">Here's what's happening with your agency today.</p>
           </div>
           <div class="flex items-center gap-6">
             <div v-if="auth.role !== 'agent'" class="text-right">
@@ -89,44 +101,64 @@ const getMainClient = (order) => {
       </div>
 
       <!-- Stat Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div class="card-base relative overflow-hidden group">
-          <div class="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-          <p class="text-sm text-gray-400 uppercase tracking-wider font-medium mb-1">Total Orders</p>
-          <p class="text-3xl font-bold text-white">{{ stats.totalOrders }}</p>
-          <div class="mt-4 flex items-center text-sm">
-            <span class="text-green-400 flex items-center"><svg class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg> 12%</span>
-            <span class="text-gray-500 ml-2">vs last month</span>
-          </div>
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="card-heading">Overview</h3>
+          <select v-model="period" class="input-base !w-40 ml-4 text-sm py-1.5 appearance-none cursor-pointer">
+            <option value="all_time">All Time</option>
+            <option value="daily">Today</option>
+            <option value="weekly">This Week</option>
+            <option value="monthly">This Month</option>
+            <option value="yearly">This Year</option>
+          </select>
         </div>
-
-        <div v-if="auth.role !== 'agent'" class="card-base relative overflow-hidden group">
-          <div class="absolute inset-0 bg-gradient-to-br from-green-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-          <p class="text-sm text-gray-400 uppercase tracking-wider font-medium mb-1">Cash In</p>
-          <p class="text-3xl font-bold text-green-400">{{ formatCurrency(stats.cashIn) }}</p>
-          <div class="mt-4 flex items-center text-sm">
-            <span class="text-green-400 flex items-center"><svg class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg> 8%</span>
-            <span class="text-gray-500 ml-2">vs last month</span>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <!-- Total Orders Card -->
+          <div class="bg-[var(--color-surface)] border border-gray-200 dark:border-[#1e293b] rounded-lg p-5 shadow-sm">
+            <p class="text-[10px] font-bold text-gray-500 dark:text-gray-400 tracking-wider uppercase mb-1">Total Orders</p>
+            <p class="text-3xl font-bold text-[var(--color-text-primary)]">{{ stats.totalOrders }}</p>
+            <div class="mt-4 flex items-center text-[11px] font-medium" v-if="period !== 'all_time'">
+              <span class="px-1.5 py-0.5 rounded" :class="stats.trends?.orders >= 0 ? 'bg-teal-500/10 text-teal-500 dark:text-teal-400' : 'bg-red-500/10 text-red-500 dark:text-red-400'">
+                {{ stats.trends?.orders > 0 ? '+' : '' }}{{ stats.trends?.orders || 0 }}%
+              </span>
+              <span class="text-gray-500 ml-2">vs previous period</span>
+            </div>
           </div>
-        </div>
 
-        <div v-if="auth.role !== 'agent'" class="card-base relative overflow-hidden group">
-          <div class="absolute inset-0 bg-gradient-to-br from-red-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-          <p class="text-sm text-gray-400 uppercase tracking-wider font-medium mb-1">Cash Out</p>
-          <p class="text-3xl font-bold text-red-400">{{ formatCurrency(stats.cashOut) }}</p>
-          <div class="mt-4 flex items-center text-sm">
-            <span class="text-red-400 flex items-center"><svg class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" /></svg> 3%</span>
-            <span class="text-gray-500 ml-2">vs last month</span>
+          <!-- Cash In Card -->
+          <div v-if="auth.role !== 'agent'" class="bg-[var(--color-surface)] border border-gray-200 dark:border-[#1e293b] rounded-lg p-5 shadow-sm">
+            <p class="text-[10px] font-bold text-gray-500 dark:text-gray-400 tracking-wider uppercase mb-1">Cash In</p>
+            <p class="text-3xl font-bold text-green-500 dark:text-green-400">{{ formatCurrency(stats.cashIn) }}</p>
+            <div class="mt-4 flex items-center text-[11px] font-medium" v-if="period !== 'all_time'">
+              <span class="px-1.5 py-0.5 rounded" :class="stats.trends?.cash_in >= 0 ? 'bg-teal-500/10 text-teal-500 dark:text-teal-400' : 'bg-red-500/10 text-red-500 dark:text-red-400'">
+                {{ stats.trends?.cash_in > 0 ? '+' : '' }}{{ stats.trends?.cash_in || 0 }}%
+              </span>
+              <span class="text-gray-500 ml-2">vs previous period</span>
+            </div>
           </div>
-        </div>
 
-        <div v-if="auth.role !== 'agent'" class="card-base relative overflow-hidden group">
-          <div class="absolute inset-0 bg-gradient-to-br from-[var(--color-primary)]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-          <p class="text-sm text-gray-400 uppercase tracking-wider font-medium mb-1">Net Balance</p>
-          <p class="text-3xl font-bold text-[var(--color-primary)]">{{ formatCurrency(stats.netBalance) }}</p>
-          <div class="mt-4 flex items-center text-sm">
-            <span class="text-green-400 flex items-center"><svg class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg> 15%</span>
-            <span class="text-gray-500 ml-2">vs last month</span>
+          <!-- Cash Out Card -->
+          <div v-if="auth.role !== 'agent'" class="bg-[var(--color-surface)] border border-gray-200 dark:border-[#1e293b] rounded-lg p-5 shadow-sm">
+            <p class="text-[10px] font-bold text-gray-500 dark:text-gray-400 tracking-wider uppercase mb-1">Cash Out</p>
+            <p class="text-3xl font-bold text-red-500 dark:text-red-400">{{ formatCurrency(stats.cashOut) }}</p>
+            <div class="mt-4 flex items-center text-[11px] font-medium" v-if="period !== 'all_time'">
+              <span class="px-1.5 py-0.5 rounded" :class="stats.trends?.cash_out >= 0 ? 'bg-red-500/10 text-red-500 dark:text-red-400' : 'bg-teal-500/10 text-teal-500 dark:text-teal-400'">
+                {{ stats.trends?.cash_out > 0 ? '+' : '' }}{{ stats.trends?.cash_out || 0 }}%
+              </span>
+              <span class="text-gray-500 ml-2">vs previous period</span>
+            </div>
+          </div>
+
+          <!-- Net Balance Card -->
+          <div v-if="auth.role !== 'agent'" class="bg-[var(--color-surface)] border border-gray-200 dark:border-[#1e293b] rounded-lg p-5 shadow-sm">
+            <p class="text-[10px] font-bold text-gray-500 dark:text-gray-400 tracking-wider uppercase mb-1">Net Balance</p>
+            <p class="text-3xl font-bold text-[var(--color-primary)]">{{ formatCurrency(stats.netBalance) }}</p>
+            <div class="mt-4 flex items-center text-[11px] font-medium" v-if="period !== 'all_time'">
+              <span class="px-1.5 py-0.5 rounded" :class="stats.trends?.net_balance >= 0 ? 'bg-teal-500/10 text-teal-500 dark:text-teal-400' : 'bg-red-500/10 text-red-500 dark:text-red-400'">
+                {{ stats.trends?.net_balance > 0 ? '+' : '' }}{{ stats.trends?.net_balance || 0 }}%
+              </span>
+              <span class="text-gray-500 ml-2">vs previous period</span>
+            </div>
           </div>
         </div>
       </div>
@@ -134,36 +166,34 @@ const getMainClient = (order) => {
       <!-- Main Content Area -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Latest Orders (span 2) -->
-        <div class="lg:col-span-2 card-base p-0 overflow-hidden flex flex-col">
-          <div class="p-6 border-b border-white/5 flex justify-between items-center">
-            <h3 class="text-lg font-bold text-white">Latest Orders</h3>
-            <router-link to="/orders" class="text-sm text-[var(--color-primary)] hover:text-teal-300 font-medium">View all</router-link>
+        <div class="lg:col-span-2 bg-[var(--color-surface)] border border-gray-200 dark:border-[#1e293b] rounded-lg shadow-sm flex flex-col overflow-hidden">
+          <div class="p-6 border-b border-gray-100 dark:border-[#1e293b] flex justify-between items-center">
+            <h3 class="text-lg font-bold text-[var(--color-text-primary)]">Latest Orders</h3>
+            <router-link to="/orders" class="text-sm text-[var(--color-primary)] dark:text-teal-400 hover:opacity-80 font-medium">View all</router-link>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr>
-                  <th class="table-header">Reference</th>
-                  <th class="table-header">Client</th>
-                  <th class="table-header">Service</th>
-                  <th class="table-header">Amount</th>
-                  <th class="table-header">Status</th>
+                  <th class="text-[10px] uppercase tracking-wider text-gray-500 font-bold px-6 py-4">Client</th>
+                  <th class="text-[10px] uppercase tracking-wider text-gray-500 font-bold px-6 py-4">Service</th>
+                  <th class="text-[10px] uppercase tracking-wider text-gray-500 font-bold px-6 py-4">Amount</th>
+                  <th class="text-[10px] uppercase tracking-wider text-gray-500 font-bold px-6 py-4">Status</th>
                 </tr>
               </thead>
-              <tbody>
-                <tr v-for="order in latestOrders" :key="order.id" class="table-row">
-                  <td class="table-cell font-medium text-[var(--color-primary)]">
-                    <router-link :to="`/orders/${order.id}`">{{ order.reference || order.id }}</router-link>
+              <tbody class="divide-y divide-gray-100 dark:divide-[#1e293b]/50">
+                <tr v-for="order in latestOrders" :key="order.id" class="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors">
+                  <td class="px-6 py-4 text-sm font-medium text-[var(--color-primary)] dark:text-teal-400">
+                    <router-link :to="`/orders/${order.id}`">{{ getMainClient(order) }}</router-link>
                   </td>
-                  <td class="table-cell text-[var(--color-text-primary)]">{{ getMainClient(order) }}</td>
-                  <td class="table-cell">
+                  <td class="px-6 py-4 text-sm">
                     <span class="flex items-center text-[var(--color-text-secondary)]">
                       <div class="w-1.5 h-1.5 rounded-full bg-blue-500 mr-2"></div>
                       {{ order.service ? order.service.name : 'Unknown' }}
                     </span>
                   </td>
-                  <td class="table-cell font-medium text-[var(--color-text-primary)]">{{ formatCurrency(order.total_amount) }}</td>
-                  <td class="table-cell">
+                  <td class="px-6 py-4 text-sm font-medium text-[var(--color-text-primary)]">{{ formatCurrency(order.total_amount) }}</td>
+                  <td class="px-6 py-4 text-sm">
                     <span class="badge" :class="getStatusClass(order.payment_status)">
                       {{ formatStatus(order.payment_status) }}
                     </span>

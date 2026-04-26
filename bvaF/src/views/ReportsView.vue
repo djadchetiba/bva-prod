@@ -1,6 +1,6 @@
 <script setup>
 import MainLayout from '@/components/layout/MainLayout.vue'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { Bar } from 'vue-chartjs'
 import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale } from 'chart.js'
 import api from '@/services/api'
@@ -42,10 +42,11 @@ const chartOptions = {
 }
 
 const serviceStats = ref([])
+const period = ref('all_time')
 
-onMounted(async () => {
+const fetchReports = async () => {
   try {
-    const { data } = await api.get('/reports/services-breakdown')
+    const { data } = await api.get('/reports/services-breakdown', { params: { period: period.value } })
     serviceStats.value = data || []
     chartData.value = {
       labels: data.map(s => s.service_name || s.name),
@@ -65,6 +66,14 @@ onMounted(async () => {
   } catch (err) {
     console.error('Failed to load reports', err)
   }
+}
+
+onMounted(() => {
+  fetchReports()
+})
+
+watch(period, () => {
+  fetchReports()
 })
 </script>
 
@@ -73,13 +82,15 @@ onMounted(async () => {
     <div class="space-y-6">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-2xl font-bold text-white">Reports</h2>
-          <p class="text-gray-400 text-sm mt-1">Analytics and service breakdowns.</p>
+          <h2 class="page-title">Reports</h2>
+          <p class="page-subtitle mt-1">Analytics and service breakdowns.</p>
         </div>
-        <select class="input-base w-48 text-sm">
-          <option>This Month</option>
-          <option>Last Month</option>
-          <option>This Year</option>
+        <select v-model="period" class="input-base w-40 text-sm py-1.5 appearance-none cursor-pointer">
+          <option value="all_time">All Time</option>
+          <option value="daily">Today</option>
+          <option value="weekly">This Week</option>
+          <option value="monthly">This Month</option>
+          <option value="yearly">This Year</option>
         </select>
       </div>
 

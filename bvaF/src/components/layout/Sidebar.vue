@@ -63,33 +63,30 @@ const handleLogout = async () => {
 </script>
 
 <template>
-  <aside class="w-[260px] bg-[var(--color-sidebar)] flex flex-col h-full border-r border-[var(--color-border)] shrink-0">
+  <aside class="w-[220px] bg-[var(--color-sidebar)] flex flex-col h-full border-r border-[var(--color-border)] shrink-0">
     <!-- Header -->
-    <div class="h-16 flex items-center px-6 border-b border-[var(--color-border)] shrink-0">
-      <div class="w-8 h-8 bg-gradient-to-br from-teal-400 to-blue-500 rounded-full flex items-center justify-center mr-3">
-        <span class="text-white font-bold text-sm">BVA</span>
+    <div class="h-14 flex items-center px-5 border-b border-[var(--color-border)] shrink-0">
+      <div class="w-7 h-7 bg-[var(--color-primary)] rounded flex items-center justify-center mr-2.5 shrink-0">
+        <span class="text-white font-bold text-[11px]">BVA</span>
       </div>
-      <div>
-        <h1 class="text-white font-bold text-[15px] leading-tight">Bureau Visa Alger</h1>
-        <p class="text-[10px] text-gray-400 uppercase tracking-wider">Visa operations cockpit</p>
+      <div class="overflow-hidden">
+        <h1 class="text-[var(--color-text-primary)] font-semibold text-[13px] leading-tight truncate">Bureau Visa Alger</h1>
+        <p class="text-[9px] text-[var(--color-text-secondary)] uppercase tracking-widest truncate">Operations</p>
       </div>
     </div>
 
-    <div class="flex-1 overflow-y-auto py-6 flex flex-col gap-8">
+    <div class="flex-1 overflow-y-auto py-4 flex flex-col gap-6">
       <!-- Workspace -->
       <div class="px-3">
-        <h2 class="px-3 text-[11px] font-semibold text-gray-500 uppercase tracking-widest mb-3">Workspace</h2>
-        <nav class="space-y-1">
+        <h2 class="nav-section-label">Menu</h2>
+        <nav class="space-y-0.5">
           <router-link
             v-for="item in filteredNavItems"
             :key="item.name"
             :to="item.path"
-            class="flex items-center px-3 py-2.5 rounded-lg text-sm font-medium transition-colors"
-            :class="isActive(item.path) ? 'bg-[var(--color-sidebar-active)] text-white border-l-2 border-[var(--color-primary)]' : 'text-gray-400 hover:text-white hover:bg-white/5'"
+            class="block px-3 py-2 rounded text-[13px] font-medium transition-all duration-150"
+            :class="isActive(item.path) ? 'nav-item-active' : 'nav-item-idle'"
           >
-            <svg class="w-5 h-5 mr-3 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon" />
-            </svg>
             {{ item.name }}
           </router-link>
         </nav>
@@ -97,18 +94,18 @@ const handleLogout = async () => {
 
       <!-- Visa Lines (Admin only with percentages) -->
       <div class="px-3" v-if="auth.role === 'admin' && activeServices.length">
-        <h2 class="px-3 text-[11px] font-semibold text-gray-500 uppercase tracking-widest mb-3">Visa Lines</h2>
-        <div class="space-y-2">
-          <div v-for="(service, idx) in activeServices" :key="service.id" class="px-3 py-2 rounded-lg hover:bg-white/5 transition-colors cursor-pointer">
-            <div class="flex items-center justify-between mb-1.5">
-              <div class="flex items-center text-sm text-gray-400">
-                <div class="w-2 h-2 rounded-full mr-2.5" :class="serviceColors[idx % serviceColors.length]"></div>
+        <h2 class="nav-section-label">Visa Lines</h2>
+        <div class="space-y-1.5">
+          <div v-for="(service, idx) in activeServices" :key="service.id" class="px-3 py-1.5 rounded hover:bg-white/5 transition-colors cursor-pointer">
+            <div class="flex items-center justify-between mb-1">
+              <div class="flex items-center text-[12px] text-[var(--color-text-secondary)]">
+                <div class="w-1.5 h-1.5 rounded-sm mr-2" :class="serviceColors[idx % serviceColors.length]"></div>
                 <span class="truncate">{{ service.name }}</span>
               </div>
-              <span class="text-[11px] font-mono text-gray-500">{{ getServiceStat(service.id).count }} · {{ getServiceStat(service.id).percentage }}%</span>
+              <span class="text-[10px] font-mono text-[var(--color-text-secondary)] opacity-60">{{ getServiceStat(service.id).percentage }}%</span>
             </div>
-            <div class="w-full h-1 rounded-full bg-white/5 overflow-hidden">
-              <div class="h-full rounded-full transition-all duration-500" :class="serviceBarColors[idx % serviceBarColors.length]" :style="{ width: getServiceStat(service.id).percentage + '%' }"></div>
+            <div class="w-full h-[3px] rounded-sm bg-white/5 overflow-hidden">
+              <div class="h-full rounded-sm transition-all duration-500" :class="serviceBarColors[idx % serviceBarColors.length]" :style="{ width: getServiceStat(service.id).percentage + '%' }"></div>
             </div>
           </div>
         </div>
@@ -116,18 +113,15 @@ const handleLogout = async () => {
     </div>
 
     <!-- User Profile -->
-    <div class="p-4 border-t border-[var(--color-border)] shrink-0">
+    <div class="p-3 border-t border-[var(--color-border)] shrink-0">
       <div class="flex items-center">
-        <div class="w-10 h-10 rounded-full bg-[var(--color-surface)] border border-white/10 flex items-center justify-center text-white font-medium mr-3">
+        <div class="w-8 h-8 rounded bg-[var(--color-surface)] border border-[var(--color-border)] flex items-center justify-center text-[var(--color-text-primary)] font-semibold text-xs mr-2.5">
           {{ auth.user?.name?.charAt(0)?.toUpperCase() || 'A' }}
         </div>
         <div class="flex-1 min-w-0">
-          <p class="text-sm font-medium text-white truncate">{{ auth.user?.name || 'User' }}</p>
-          <p class="text-xs text-gray-400 truncate capitalize">{{ auth.role || 'Guest' }}</p>
+          <p class="text-[12px] font-medium text-[var(--color-text-primary)] truncate">{{ auth.user?.name || 'User' }}</p>
+          <p class="text-[10px] text-[var(--color-text-secondary)] truncate capitalize">{{ auth.role || 'Guest' }}</p>
         </div>
-        <button @click="handleLogout" class="text-gray-400 hover:text-red-400 transition-colors p-1" title="Logout">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-        </button>
       </div>
     </div>
   </aside>

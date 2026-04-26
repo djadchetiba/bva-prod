@@ -1,21 +1,26 @@
 <script setup>
 import MainLayout from '@/components/layout/MainLayout.vue'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useTransactionsStore } from '@/stores/transactions'
 
 const transactionsStore = useTransactionsStore()
+const period = ref('all_time')
 
 const transactionType = ref('cash_in')
 const form = ref({
   amount: null,
   category: '',
   date: new Date().toISOString().split('T')[0],
-  reference: `INV-2024-${Math.floor(Math.random() * 10000)}`,
+
   notes: ''
 })
 
 onMounted(() => {
-  transactionsStore.fetchTransactions()
+  transactionsStore.fetchTransactions({ period: period.value })
+})
+
+watch(period, (newPeriod) => {
+  transactionsStore.fetchTransactions({ period: newPeriod })
 })
 
 const submitTransaction = async () => {
@@ -28,14 +33,14 @@ const submitTransaction = async () => {
     // reset form
     form.value.amount = null
     form.value.notes = ''
-    form.value.reference = `INV-2024-${Math.floor(Math.random() * 10000)}`
+
   } catch (err) {
     console.error('Failed to create transaction', err)
   }
 }
 
 const formatCurrency = (amount) => {
-  return new Intl.NumberFormat('fr-DZ', { style: 'currency', currency: 'DZD' }).format(amount || 0)
+  return Math.round(amount || 0) + ' DZD'
 }
 
 const formatCategory = (cat) => {
@@ -47,8 +52,8 @@ const formatCategory = (cat) => {
   <MainLayout>
     <div class="space-y-6">
       <div>
-        <h2 class="text-2xl font-bold text-white">Cash Flow</h2>
-        <p class="text-gray-400 text-sm mt-1">Manage agency income and expenses.</p>
+        <h2 class="page-title">Cash Flow</h2>
+        <p class="page-subtitle mt-1">Manage agency income and expenses.</p>
       </div>
 
       <div class="flex flex-col lg:flex-row gap-6">
@@ -76,7 +81,7 @@ const formatCategory = (cat) => {
 
             <form @submit.prevent="submitTransaction" class="space-y-4">
               <div>
-                <label class="block text-xs text-gray-400 uppercase tracking-wider mb-1">Amount (DZD) <span class="text-red-400">*</span></label>
+                <label class="form-label">Amount (DZD) <span class="required-asterisk">*</span></label>
                 <div class="relative">
                   <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <span :class="transactionType === 'cash_in' ? 'text-green-400' : 'text-red-400'" class="font-bold">
@@ -88,7 +93,7 @@ const formatCategory = (cat) => {
               </div>
 
               <div>
-                <label class="block text-xs text-gray-400 uppercase tracking-wider mb-1">Category <span class="text-red-400">*</span></label>
+                <label class="form-label">Category <span class="required-asterisk">*</span></label>
                 <div class="relative">
                   <select v-model="form.category" required class="input-base appearance-none cursor-pointer">
                     <option value="" disabled>Select category...</option>
@@ -102,25 +107,20 @@ const formatCategory = (cat) => {
                       <option value="other">Other Expense</option>
                     </template>
                   </select>
-                  <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                    <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-                  </div>
+
                 </div>
               </div>
 
               <div class="grid grid-cols-2 gap-4">
                 <div>
-                  <label class="block text-xs text-gray-400 uppercase tracking-wider mb-1">Date</label>
+                  <label class="form-label">Date</label>
                   <input type="date" v-model="form.date" class="input-base text-sm" />
                 </div>
-                <div>
-                  <label class="block text-xs text-gray-400 uppercase tracking-wider mb-1">Reference</label>
-                  <input type="text" v-model="form.reference" class="input-base text-sm text-gray-400" />
-                </div>
+                <div></div>
               </div>
 
               <div>
-                <label class="block text-xs text-gray-400 uppercase tracking-wider mb-1">Notes</label>
+                <label class="form-label">Notes</label>
                 <textarea v-model="form.notes" rows="2" class="input-base resize-none text-sm"></textarea>
               </div>
 
@@ -135,9 +135,16 @@ const formatCategory = (cat) => {
         <div class="flex-1 card-base p-0 flex flex-col overflow-hidden">
           <div class="p-6 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
             <h3 class="text-lg font-bold text-white">Latest Transactions log</h3>
-            <button class="text-sm text-[var(--color-primary)] font-medium">Download CSV</button>
+            <div class="flex items-center gap-3">
+              <select v-model="period" class="input-base !w-32 ml-4 text-sm py-1.5 appearance-none cursor-pointer">
+                <option value="all_time">All Time</option>
+                <option value="daily">Today</option>
+                <option value="weekly">This Week</option>
+                <option value="monthly">This Month</option>
+                <option value="yearly">This Year</option>
+              </select>
+            </div>
           </div>
-          
           <div class="flex-1 overflow-y-auto">
             <table class="w-full text-left">
               <thead>
@@ -152,13 +159,10 @@ const formatCategory = (cat) => {
                 <tr v-for="t in transactionsStore.transactions" :key="t.id" class="table-row group">
                   <td class="table-cell">
                     <div class="flex items-center">
-                      <div class="w-8 h-8 rounded-full flex items-center justify-center mr-3 shrink-0" :class="t.type === 'cash_in' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'">
-                        <svg v-if="t.type === 'cash_in'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11l5-5m0 0l5 5m-5-5v12" /></svg>
-                        <svg v-else class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 13l-5 5m0 0l-5-5m5 5V6" /></svg>
-                      </div>
+                      <div class="w-8 h-8 rounded flex items-center justify-center mr-3 shrink-0 text-xs font-bold" :class="t.type === 'cash_in' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'">{{ t.type === 'cash_in' ? '+' : '−' }}</div>
                       <div>
                         <p class="text-sm font-medium text-[var(--color-text-primary)]">{{ formatCategory(t.category) }}</p>
-                        <p class="text-xs text-[var(--color-text-secondary)]">{{ t.reference }}</p>
+
                       </div>
                     </div>
                   </td>
