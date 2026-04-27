@@ -27,12 +27,12 @@ watch(period, () => {
 <template>
   <MainLayout>
     <div class="space-y-6">
-      <div class="flex items-center justify-between">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 class="page-title">Activity Log</h2>
           <p class="page-subtitle mt-1">Audit trail of system actions.</p>
         </div>
-        <select v-model="period" class="input-base w-40 text-sm py-1.5 appearance-none cursor-pointer">
+        <select v-model="period" class="input-base !w-40 ml-4 text-sm py-1.5 appearance-none cursor-pointer">
           <option value="all_time">All Time</option>
           <option value="daily">Today</option>
           <option value="weekly">This Week</option>
@@ -41,27 +41,49 @@ watch(period, () => {
         </select>
       </div>
 
-      <div class="card-base p-0 overflow-hidden">
+      <div class="bg-[var(--color-surface)] border border-gray-200 dark:border-[#1e293b] rounded-lg shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left">
             <thead>
-              <tr>
-                <th class="table-header">User</th>
-                <th class="table-header">Role</th>
-                <th class="table-header">Action</th>
-                <th class="table-header">Module</th>
-                <th class="table-header text-right">Time</th>
+              <tr class="border-b border-gray-100 dark:border-[#1e293b]">
+                <th class="text-[10px] uppercase tracking-wider text-gray-500 font-bold px-6 py-4">User</th>
+                <th class="text-[10px] uppercase tracking-wider text-gray-500 font-bold px-6 py-4">Role</th>
+                <th class="text-[10px] uppercase tracking-wider text-gray-500 font-bold px-6 py-4">Action</th>
+                <th class="text-[10px] uppercase tracking-wider text-gray-500 font-bold px-6 py-4">Module</th>
+                <th class="text-[10px] uppercase tracking-wider text-gray-500 font-bold px-6 py-4 text-right">Time</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-white/5">
-              <tr v-for="log in activities" :key="log.id" class="table-row">
-                <td class="table-cell font-medium text-[var(--color-text-primary)]">{{ log.user?.name || 'System' }}</td>
-                <td class="table-cell text-sm text-[var(--color-text-secondary)] uppercase tracking-wider">{{ log.user?.role || 'admin' }}</td>
-                <td class="table-cell text-[var(--color-text-secondary)]">{{ log.action }}</td>
-                <td class="table-cell">
-                  <span class="badge bg-white/5 text-[var(--color-text-secondary)]">{{ log.module }}</span>
+            <tbody class="divide-y divide-gray-100 dark:divide-[#1e293b]/50">
+              <tr v-for="log in activities" :key="log.id" class="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors">
+                <td class="px-6 py-4">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-full bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 flex items-center justify-center text-[10px] font-bold text-[var(--color-primary)] shrink-0">
+                      {{ (log.user?.name || 'S').charAt(0).toUpperCase() }}
+                    </div>
+                    <span class="text-sm font-medium text-[var(--color-text-primary)]">{{ log.user?.name || 'System' }}</span>
+                  </div>
                 </td>
-                <td class="table-cell text-right text-sm text-[var(--color-text-secondary)]">{{ new Date(log.created_at).toLocaleString() }}</td>
+                <td class="px-6 py-4">
+                  <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
+                    :class="{
+                      'bg-purple-500/10 text-purple-400': (log.user?.role || 'admin') === 'admin',
+                      'bg-blue-500/10 text-blue-400': (log.user?.role || '') === 'agent',
+                      'bg-amber-500/10 text-amber-400': (log.user?.role || '') === 'accountant'
+                    }">
+                    {{ log.user?.role || 'admin' }}
+                  </span>
+                </td>
+                <td class="px-6 py-4 text-sm text-[var(--color-text-secondary)]">{{ log.action }}</td>
+                <td class="px-6 py-4">
+                  <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-white/5 dark:bg-white/5 text-[var(--color-text-secondary)] border border-gray-200 dark:border-white/10">{{ log.module }}</span>
+                </td>
+                <td class="px-6 py-4 text-right">
+                  <span class="text-xs text-[var(--color-text-secondary)]">{{ new Date(log.created_at).toLocaleDateString() }}</span>
+                  <span class="text-[10px] text-gray-400 dark:text-gray-500 ml-1">{{ new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}</span>
+                </td>
+              </tr>
+              <tr v-if="activities.length === 0">
+                <td colspan="5" class="px-6 py-12 text-center text-sm text-gray-400">No activity logs found for this period.</td>
               </tr>
             </tbody>
           </table>

@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Carbon\Carbon;
 
 class DashboardController extends Controller
 {
@@ -15,10 +16,10 @@ class DashboardController extends Controller
         $user = $request->user();
         $period = $request->query('period', 'all_time');
 
-        $transactionsQuery = Transaction::query();
+        $transactionsQuery = Transaction::where('status', 'confirmed');
         $ordersQuery = Order::query();
         
-        $prevTransactionsQuery = Transaction::query();
+        $prevTransactionsQuery = Transaction::where('status', 'confirmed');
         $prevOrdersQuery = Order::query();
 
         if ($period !== 'all_time') {
@@ -33,9 +34,9 @@ class DashboardController extends Controller
                     $prevDateTo = now()->subDay()->endOfDay();
                     break;
                 case 'weekly':
-                    $dateFrom = now()->startOfWeek();
-                    $prevDateFrom = now()->subWeek()->startOfWeek();
-                    $prevDateTo = now()->subWeek()->endOfWeek();
+                    $dateFrom = now()->startOfWeek(Carbon::SUNDAY);
+                    $prevDateFrom = now()->subWeek()->startOfWeek(Carbon::SUNDAY);
+                    $prevDateTo = now()->subWeek()->endOfWeek(Carbon::SATURDAY);
                     break;
                 case 'monthly':
                     $dateFrom = now()->startOfMonth();
@@ -84,12 +85,12 @@ class DashboardController extends Controller
             'net_balance' => $period === 'all_time' ? 0 : $calculateGrowth($cashIn - $cashOut, $prevCashIn - $prevCashOut),
         ];
 
-        $todayCashIn = (float) Transaction::query()
+        $todayCashIn = (float) Transaction::where('status', 'confirmed')
             ->where('type', 'cash_in')
             ->whereDate('date', today())
             ->sum('amount');
 
-        $weeklyStats = Transaction::query()
+        $weeklyStats = Transaction::where('status', 'confirmed')
             ->selectRaw('date, SUM(CASE WHEN type = "cash_in" THEN amount ELSE 0 END) as cash_in')
             ->selectRaw('SUM(CASE WHEN type = "cash_out" THEN amount ELSE 0 END) as cash_out')
             ->whereDate('date', '>=', now()->subDays(6)->toDateString())

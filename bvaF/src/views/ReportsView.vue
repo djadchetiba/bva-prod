@@ -23,7 +23,7 @@ const chartData = ref({
   }]
 })
 
-const chartOptions = {
+const chartOptions = ref({
   responsive: true,
   maintainAspectRatio: false,
   plugins: {
@@ -31,15 +31,15 @@ const chartOptions = {
   },
   scales: {
     y: {
-      grid: { color: 'rgba(255,255,255,0.05)' },
-      ticks: { color: 'rgba(255,255,255,0.5)' }
+      grid: { color: 'rgba(150,150,150,0.15)' },
+      ticks: { color: 'rgba(150,150,150,0.7)' }
     },
     x: {
       grid: { display: false },
-      ticks: { color: 'rgba(255,255,255,0.5)' }
+      ticks: { color: 'rgba(150,150,150,0.7)' }
     }
   }
-}
+})
 
 const serviceStats = ref([])
 const period = ref('all_time')
@@ -96,15 +96,15 @@ watch(period, () => {
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 card-base">
-          <h3 class="text-lg font-bold text-white mb-6">Orders per Service</h3>
+          <h3 class="text-lg font-bold text-[var(--color-text-primary)] mb-6">Orders per Service</h3>
           <div class="h-80">
             <Bar :data="chartData" :options="chartOptions" />
           </div>
         </div>
 
         <div class="card-base p-0 overflow-hidden flex flex-col">
-          <div class="p-6 border-b border-white/5">
-            <h3 class="text-lg font-bold text-white">Service Breakdown</h3>
+          <div class="p-6 border-b border-[var(--color-border)]">
+            <h3 class="text-lg font-bold text-[var(--color-text-primary)]">Service Breakdown</h3>
           </div>
           <div class="flex-1 overflow-y-auto">
             <table class="w-full text-left">
@@ -118,7 +118,7 @@ watch(period, () => {
               <tbody class="divide-y divide-white/5">
                 <tr v-for="stat in serviceStats" :key="stat.name" class="table-row">
                   <td class="table-cell">
-                    <span class="flex items-center text-sm font-medium text-white">
+                    <span class="flex items-center text-sm font-medium text-[var(--color-text-primary)]">
                       <div class="w-2 h-2 rounded-full mr-2" :class="{
                         'bg-[var(--color-primary)]': stat.percentage > 40,
                         'bg-blue-500': stat.percentage <= 40 && stat.percentage > 20,
@@ -128,9 +128,9 @@ watch(period, () => {
                       {{ stat.name }}
                     </span>
                   </td>
-                  <td class="table-cell text-right text-gray-300 font-medium">{{ stat.count }}</td>
+                  <td class="table-cell text-right text-[var(--color-text-secondary)] font-medium">{{ stat.count }}</td>
                   <td class="table-cell text-right">
-                    <span class="badge bg-white/5 text-gray-300">{{ stat.percentage }}%</span>
+                    <span class="badge bg-[var(--color-surface-2)]/20 text-[var(--color-text-secondary)]">{{ stat.percentage }}%</span>
                   </td>
                 </tr>
               </tbody>

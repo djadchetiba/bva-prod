@@ -63,19 +63,17 @@ const handleLogout = async () => {
 </script>
 
 <template>
-  <aside class="w-[220px] bg-[var(--color-sidebar)] flex flex-col h-full border-r border-[var(--color-border)] shrink-0">
+  <aside class="w-[220px] bg-[var(--color-sidebar)] flex flex-col h-full overflow-hidden border-r border-[var(--color-border)] shrink-0">
     <!-- Header -->
     <div class="h-14 flex items-center px-5 border-b border-[var(--color-border)] shrink-0">
-      <div class="w-7 h-7 bg-[var(--color-primary)] rounded flex items-center justify-center mr-2.5 shrink-0">
-        <span class="text-white font-bold text-[11px]">BVA</span>
-      </div>
+      <img src="/logo.png" alt="BVA Logo" class="w-8 h-8 rounded-full object-cover mr-2.5 shrink-0" />
       <div class="overflow-hidden">
         <h1 class="text-[var(--color-text-primary)] font-semibold text-[13px] leading-tight truncate">Bureau Visa Alger</h1>
         <p class="text-[9px] text-[var(--color-text-secondary)] uppercase tracking-widest truncate">Operations</p>
       </div>
     </div>
 
-    <div class="flex-1 overflow-y-auto py-4 flex flex-col gap-6">
+    <div class="flex-1 overflow-y-auto py-4 flex flex-col gap-6 min-h-0">
       <!-- Workspace -->
       <div class="px-3">
         <h2 class="nav-section-label">Menu</h2>
@@ -93,7 +91,7 @@ const handleLogout = async () => {
       </div>
 
       <!-- Visa Lines (Admin only with percentages) -->
-      <div class="px-3" v-if="auth.role === 'admin' && activeServices.length">
+      <div class="px-3 pb-4" v-if="auth.role === 'admin' && activeServices.length">
         <h2 class="nav-section-label">Visa Lines</h2>
         <div class="space-y-1.5">
           <div v-for="(service, idx) in activeServices" :key="service.id" class="px-3 py-1.5 rounded hover:bg-white/5 transition-colors cursor-pointer">

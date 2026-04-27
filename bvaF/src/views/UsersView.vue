@@ -8,8 +8,9 @@ const isModalOpen = ref(false)
 const editingUser = ref(null)
 const error = ref('')
 const searchQuery = ref('')
+const showPassword = ref(false)
 
-const form = ref({ name: '', email: '', password: '', role: 'agent', status: 'active' })
+const form = ref({ name: '', email: '', password: '', role: 'agent', status: 'active', can_edit_after_lock: false })
 
 const loadUsers = async () => {
   try {
@@ -34,14 +35,14 @@ const filteredUsers = computed(() => {
 
 const openCreate = () => {
   editingUser.value = null
-  form.value = { name: '', email: '', password: '', role: 'agent', status: 'active' }
+  form.value = { name: '', email: '', password: '', role: 'agent', status: 'active', can_edit_after_lock: false }
   error.value = ''
   isModalOpen.value = true
 }
 
 const openEdit = (user) => {
   editingUser.value = user
-  form.value = { name: user.name, email: user.email, password: '', role: user.role, status: user.status }
+  form.value = { name: user.name, email: user.email, password: '', role: user.role, status: user.status, can_edit_after_lock: !!user.can_edit_after_lock }
   error.value = ''
   isModalOpen.value = true
 }
@@ -64,12 +65,12 @@ const submitUser = async () => {
 }
 
 const deleteUser = async (user) => {
-  if (!confirm(`Delete ${user.name}?`)) return
+  if (!confirm(`Delete "${user.name}"?`)) return
   try {
     await api.delete(`/users/${user.id}`)
     await loadUsers()
   } catch (err) {
-    alert('Failed to delete user.')
+    alert(err?.response?.data?.message || 'Failed to delete user.')
   }
 }
 
@@ -111,7 +112,7 @@ const toggleStatus = async (user) => {
                 <th class="table-header">Email</th>
                 <th class="table-header">Role</th>
                 <th class="table-header">Status</th>
-                <th class="table-header text-right">Actions</th>
+                <th class="table-header">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -128,8 +129,8 @@ const toggleStatus = async (user) => {
                 <td class="table-cell">
                   <span class="badge uppercase tracking-wider text-[10px]" :class="{
                     'bg-purple-500/10 text-purple-400 border border-purple-500/20': user.role === 'admin',
-                    'bg-blue-500/10 text-blue-400 border border-blue-500/20': user.role === 'accountant',
-                    'bg-teal-500/10 text-teal-400 border border-teal-500/20': user.role === 'agent'
+                    'bg-blue-500/10 text-blue-400 border border-blue-500/20': user.role === 'agent',
+                    'bg-amber-500/10 text-amber-400 border border-amber-500/20': user.role === 'accountant'
                   }">{{ user.role }}</span>
                 </td>
                 <td class="table-cell">
@@ -137,8 +138,11 @@ const toggleStatus = async (user) => {
                     {{ user.status }}
                   </button>
                 </td>
-                <td class="table-cell text-right">
-                  <button @click="openEdit(user)" class="text-gray-400 hover:text-[var(--color-primary)] transition-colors mr-3" title="Edit"></button>
+                <td class="table-cell">
+                  <div class="flex items-center gap-2">
+                    <button @click="openEdit(user)" class="action-btn action-btn-edit">Edit</button>
+                    <button @click="deleteUser(user)" class="action-btn action-btn-delete">Delete</button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -166,7 +170,13 @@ const toggleStatus = async (user) => {
           </div>
           <div>
             <label class="form-label">Password <span v-if="editingUser" class="lowercase text-gray-500 font-normal">(leave blank to keep current)</span></label>
-            <input v-model="form.password" type="password" :required="!editingUser" class="input-base" />
+            <div class="relative">
+              <input v-model="form.password" :type="showPassword ? 'text' : 'password'" :required="!editingUser" class="input-base pr-10" />
+              <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-200 transition-colors">
+                <svg v-if="!showPassword" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                <svg v-else xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21" /></svg>
+              </button>
+            </div>
           </div>
           <div class="grid grid-cols-2 gap-4">
             <div>
@@ -182,6 +192,18 @@ const toggleStatus = async (user) => {
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
               </select>
+            </div>
+          </div>
+          <div v-if="form.role === 'agent'" class="flex items-center gap-3 p-3 rounded-lg bg-white/[0.02] border border-white/5">
+            <button type="button" @click="form.can_edit_after_lock = !form.can_edit_after_lock" 
+              class="relative w-10 h-5 rounded-full transition-colors duration-200 shrink-0"
+              :class="form.can_edit_after_lock ? 'bg-[var(--color-primary)]' : 'bg-gray-600'">
+              <span class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200"
+                :class="form.can_edit_after_lock ? 'translate-x-5' : ''"></span>
+            </button>
+            <div>
+              <p class="text-sm font-medium text-[var(--color-text-primary)]">Edit after 15 min</p>
+              <p class="text-[10px] text-gray-400">Allow this agent to edit orders past the 15-minute lock window.</p>
             </div>
           </div>
           <div class="flex gap-3 pt-2">

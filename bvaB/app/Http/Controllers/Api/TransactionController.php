@@ -23,7 +23,7 @@ class TransactionController extends Controller
         if ($period !== 'all_time') {
             $dateFrom = match ($period) {
                 'daily' => now()->startOfDay(),
-                'weekly' => now()->startOfWeek(),
+                'weekly' => now()->startOfWeek(\Carbon\Carbon::SUNDAY),
                 'monthly' => now()->startOfMonth(),
                 'yearly' => now()->startOfYear(),
                 default => null,
@@ -98,5 +98,29 @@ class TransactionController extends Controller
         }
         $transaction->delete();
         return response()->json(['message' => 'Transaction deleted.']);
+    }
+
+    /**
+     * Confirm a pending transaction (admin/accountant only).
+     */
+    public function confirm(Transaction $transaction): JsonResponse
+    {
+        if ($transaction->status === 'confirmed') {
+            return response()->json(['message' => 'Transaction is already confirmed.'], 422);
+        }
+        $transaction->update(['status' => 'confirmed']);
+        return response()->json($transaction->refresh()->load(['recorder', 'order']));
+    }
+
+    /**
+     * Reject/delete a pending transaction.
+     */
+    public function reject(Transaction $transaction): JsonResponse
+    {
+        if ($transaction->status === 'confirmed') {
+            return response()->json(['message' => 'Cannot reject a confirmed transaction.'], 422);
+        }
+        $transaction->delete();
+        return response()->json(['message' => 'Pending transaction rejected.']);
     }
 }

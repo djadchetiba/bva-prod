@@ -37,9 +37,7 @@ const handleLogout = async () => {
         Logout
       </button>
 
-      <router-link v-if="auth.role !== 'accountant'" to="/orders/new" class="btn-primary py-1.5 px-3 text-sm">
-        + New Order
-      </router-link>
+
     </div>
   </div>
 </template>

@@ -125,7 +125,7 @@ const getMainClient = (order) => {
                 <th class="table-header">Status</th>
                 <th class="table-header text-right">Amount</th>
                 <th class="table-header text-right">Date</th>
-                <th class="table-header text-center">Actions</th>
+                <th class="table-header">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -148,7 +148,7 @@ const getMainClient = (order) => {
                 </td>
                 <td class="table-cell text-right font-medium text-[var(--color-text-primary)]">{{ formatCurrency(order.total_amount) }}</td>
                 <td class="table-cell text-right text-sm text-[var(--color-text-secondary)]">{{ new Date(order.created_at).toLocaleDateString() }}</td>
-                <td class="table-cell text-center">
+                <td class="table-cell">
                   <router-link v-if="auth.role !== 'accountant'" :to="`/orders/${order.id}`" class="text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] transition-colors">View →</router-link>
                 </td>
               </tr>

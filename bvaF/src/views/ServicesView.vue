@@ -52,7 +52,7 @@ const deleteService = async (service) => {
     await api.delete(`/services/${service.id}`)
     await servicesStore.fetchServices()
   } catch (err) {
-    alert('Failed to delete service.')
+    alert(err?.response?.data?.message || 'Failed to delete service.')
   }
 }
 
@@ -83,21 +83,34 @@ const toggleFavorite = async (service) => {
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        <div v-for="service in filteredServices" :key="service.id" class="card-base group relative hover:border-[var(--color-primary)]/50 transition-all flex flex-col h-full">
-          <div class="flex justify-between items-start mb-4">
-            <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center text-blue-400"></div>
-            <button @click="toggleFavorite(service)" class="text-xs transition-colors" :class="service.is_favorite ? 'text-amber-400' : 'text-gray-500 hover:text-amber-400'">{{ service.is_favorite ? '★' : '☆' }}</button>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <div v-for="service in filteredServices" :key="service.id" 
+          class="bg-[var(--color-surface)] border border-gray-200 dark:border-[#1e293b] rounded-xl p-5 group relative hover:shadow-lg hover:border-[var(--color-primary)]/40 transition-all duration-300 flex flex-col">
+          
+          <!-- Top row: icon + favorite -->
+          <div class="flex justify-between items-center mb-4">
+            <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center">
+              <svg class="w-4 h-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+            </div>
+            <button @click="toggleFavorite(service)" class="w-7 h-7 rounded-full flex items-center justify-center transition-colors" 
+              :class="service.is_favorite ? 'bg-amber-500/10 text-amber-400' : 'bg-white/5 text-gray-500 hover:text-amber-400 hover:bg-amber-500/10'">
+              {{ service.is_favorite ? '★' : '☆' }}
+            </button>
           </div>
 
-          <h3 class="text-lg font-bold text-[var(--color-text-primary)] mb-1">{{ service.name }}</h3>
-          <p class="text-2xl font-bold text-[var(--color-primary)] mb-4 flex-1">{{ Number(service.price).toLocaleString() }} DZD</p>
+          <!-- Name + Price -->
+          <h3 class="text-sm font-bold text-[var(--color-text-primary)] uppercase tracking-wide mb-1">{{ service.name }}</h3>
+          <p class="text-2xl font-extrabold text-[var(--color-primary)] mb-auto">{{ Math.round(service.price) }} <span class="text-xs font-semibold opacity-70">DZD</span></p>
 
-          <div class="flex items-center justify-between pt-4 border-t border-white/5">
-            <span class="badge" :class="service.status === 'active' ? 'bg-green-500/10 text-green-400' : 'bg-gray-500/10 text-gray-400'">{{ service.status }}</span>
-            <div class="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button @click="openModal(service)" class="p-1.5 text-xs text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded">Edit</button>
-              <button @click="deleteService(service)" class="p-1.5 text-xs text-gray-400 hover:text-red-400 bg-white/5 hover:bg-red-400/10 rounded">Delete</button>
+          <!-- Footer: status + actions -->
+          <div class="flex items-center justify-between mt-5 pt-4 border-t border-gray-100 dark:border-[#1e293b]">
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full" 
+              :class="service.status === 'active' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-gray-500/10 text-gray-400'">
+              {{ service.status }}
+            </span>
+            <div class="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+              <button @click="openModal(service)" class="action-btn action-btn-edit">Edit</button>
+              <button @click="deleteService(service)" class="action-btn action-btn-delete">Delete</button>
             </div>
           </div>
         </div>

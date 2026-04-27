@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Service;
+use App\Models\Transaction;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -86,6 +87,7 @@ class OrderController extends Controller
 
         if ($paymentAmount > 0) {
             Transaction::create([
+                'reference'   => sprintf('TXN-%s-%04d', now()->year, (Transaction::max('id') ?? 0) + 1),
                 'type'        => 'cash_in',
                 'category'    => 'client_payment',
                 'amount'      => $paymentAmount,
@@ -93,6 +95,7 @@ class OrderController extends Controller
                 'order_id'    => $order->id,
                 'date'        => today(),
                 'notes'       => 'Initial payment for order ' . $order->reference,
+                'status'      => 'pending',
             ]);
         }
 
@@ -114,7 +117,7 @@ class OrderController extends Controller
         if ($user->role === 'agent' && $order->agent_id !== $user->id) {
             abort(403);
         }
-        if ($user->role === 'agent' && now()->greaterThan($order->locked_at)) {
+        if ($user->role === 'agent' && !$user->can_edit_after_lock && now()->greaterThan($order->locked_at)) {
             return response()->json(['message' => 'Order is locked for editing.'], 403);
         }
 
@@ -147,6 +150,7 @@ class OrderController extends Controller
 
         if ($additionalPayment > 0) {
             Transaction::create([
+                'reference'   => sprintf('TXN-%s-%04d', now()->year, (Transaction::max('id') ?? 0) + 1),
                 'type'        => 'cash_in',
                 'category'    => 'client_payment',
                 'amount'      => $additionalPayment,
@@ -154,6 +158,7 @@ class OrderController extends Controller
                 'order_id'    => $order->id,
                 'date'        => today(),
                 'notes'       => 'Additional payment for order ' . $order->reference,
+                'status'      => 'pending',
             ]);
         }
 

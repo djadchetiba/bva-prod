@@ -23,7 +23,7 @@ class ReportController extends Controller
         if ($period !== 'all_time') {
             $dateFrom = match ($period) {
                 'daily' => now()->startOfDay(),
-                'weekly' => now()->startOfWeek(),
+                'weekly' => now()->startOfWeek(\Carbon\Carbon::SUNDAY),
                 'monthly' => now()->startOfMonth(),
                 'yearly' => now()->startOfYear(),
                 default => null,

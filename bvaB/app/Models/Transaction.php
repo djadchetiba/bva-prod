@@ -16,6 +16,7 @@ class Transaction extends Model
         'order_id',
         'date',
         'notes',
+        'status',
     ];
 
     protected function casts(): array

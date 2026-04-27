@@ -30,6 +30,7 @@ class UserController extends Controller
             'password' => ['required', 'string', 'min:6'],
             'role' => ['required', Rule::in(['admin', 'agent', 'accountant'])],
             'status' => ['required', Rule::in(['active', 'inactive'])],
+            'can_edit_after_lock' => ['nullable', 'boolean'],
         ]);
         $user = User::create($validated);
         return response()->json($user, 201);
@@ -54,6 +55,7 @@ class UserController extends Controller
             'password' => ['nullable', 'string', 'min:6'],
             'role' => ['sometimes', Rule::in(['admin', 'agent', 'accountant'])],
             'status' => ['sometimes', Rule::in(['active', 'inactive'])],
+            'can_edit_after_lock' => ['nullable', 'boolean'],
         ]);
         $validated = array_filter($validated, static fn ($value) => $value !== null);
         $user->update($validated);
@@ -63,8 +65,24 @@ class UserController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(User $user): JsonResponse
+    public function destroy(Request $request, User $user): JsonResponse
     {
+        if ($request->user()->id === $user->id) {
+            return response()->json(['message' => 'You cannot delete your own account.'], 422);
+        }
+
+        if (\App\Models\Order::where('agent_id', $user->id)->exists()) {
+            return response()->json([
+                'message' => 'Cannot delete this user because they have existing orders. Please reassign their orders first.'
+            ], 422);
+        }
+
+        if (\App\Models\Transaction::where('recorded_by', $user->id)->exists()) {
+            return response()->json([
+                'message' => 'Cannot delete this user because they have recorded transactions.'
+            ], 422);
+        }
+
         $user->delete();
         return response()->json(['message' => 'User deleted.']);
     }

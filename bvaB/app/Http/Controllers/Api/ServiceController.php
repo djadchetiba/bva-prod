@@ -60,6 +60,12 @@ class ServiceController extends Controller
      */
     public function destroy(Service $service): JsonResponse
     {
+        if ($service->orders()->exists()) {
+            return response()->json([
+                'message' => 'Cannot delete this service because it has existing orders. Please remove or reassign those orders first.'
+            ], 422);
+        }
+
         $service->delete();
         return response()->json(['message' => 'Service deleted.']);
     }

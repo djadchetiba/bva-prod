@@ -17,5 +17,15 @@ export const useTransactionsStore = defineStore('transactions', {
       this.transactions.unshift(data)
       return data
     },
+    async confirmTransaction(id) {
+      const { data } = await api.patch(`/transactions/${id}/confirm`)
+      const idx = this.transactions.findIndex(t => t.id === id)
+      if (idx !== -1) this.transactions[idx] = data
+      return data
+    },
+    async rejectTransaction(id) {
+      await api.delete(`/transactions/${id}/reject`)
+      this.transactions = this.transactions.filter(t => t.id !== id)
+    },
   },
 })

@@ -9,7 +9,7 @@ import Topbar from './Topbar.vue'
     <div class="flex flex-col min-w-0 h-screen overflow-hidden">
       <Topbar />
       <main class="flex-1 overflow-y-auto p-8 relative">
-        <div class="max-w-6xl mx-auto min-h-full">
+        <div class="max-w-7xl mx-auto min-h-full">
           <slot></slot>
         </div>
       </main>

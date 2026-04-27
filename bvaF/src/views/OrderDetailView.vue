@@ -50,14 +50,18 @@ onUnmounted(() => {
 
 const order = computed(() => ordersStore.currentOrder || {})
 
+const canAlwaysEdit = computed(() => {
+  return auth.role === 'admin' || (auth.role === 'agent' && auth.user?.can_edit_after_lock)
+})
+
 const isLocked = computed(() => {
-  if (auth.role === 'admin') return false
+  if (canAlwaysEdit.value) return false
   if (!order.value.locked_at) return false
   return now.value > new Date(order.value.locked_at).getTime()
 })
 
 const remainingTime = computed(() => {
-  if (auth.role === 'admin') return 'Always editable'
+  if (canAlwaysEdit.value) return null
   if (!order.value.locked_at) return ''
   const diff = new Date(order.value.locked_at).getTime() - now.value
   if (diff <= 0) return '00:00'
@@ -156,10 +160,14 @@ const getStatusClass = (status) => {
         </div>
         <div class="flex items-center gap-3 flex-wrap">
           <!-- Lock status badge -->
-          <div v-if="!isLocked" class="bg-green-500/10 text-green-400 px-3 py-1.5 rounded-lg text-sm border border-green-500/20 flex items-center gap-1.5 font-mono"><span>{{ remainingTime }}</span>
+          <div v-if="canAlwaysEdit" class="bg-green-500/10 text-green-400 px-3 py-1.5 rounded-lg text-sm border border-green-500/20 flex items-center gap-1.5">Always editable
           </div>
-          <div v-else class="bg-red-500/10 text-red-400 px-3 py-1.5 rounded-lg text-sm border border-red-500/20 flex items-center gap-1.5">Locked
-          </div>
+          <template v-else>
+            <div v-if="!isLocked" class="bg-green-500/10 text-green-400 px-3 py-1.5 rounded-lg text-sm border border-green-500/20 flex items-center gap-1.5 font-mono"><span>{{ remainingTime }}</span>
+            </div>
+            <div v-else class="bg-red-500/10 text-red-400 px-3 py-1.5 rounded-lg text-sm border border-red-500/20 flex items-center gap-1.5">Locked
+            </div>
+          </template>
 
           <!-- Action buttons -->
           <button v-if="!isLocked && !editing" @click="startEdit" class="btn-primary px-4 py-2 text-sm flex items-center gap-1.5">Edit

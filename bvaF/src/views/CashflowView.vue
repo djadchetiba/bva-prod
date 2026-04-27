@@ -46,6 +46,23 @@ const formatCurrency = (amount) => {
 const formatCategory = (cat) => {
   return cat ? cat.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()) : 'Unknown'
 }
+
+const handleConfirm = async (id) => {
+  try {
+    await transactionsStore.confirmTransaction(id)
+  } catch (err) {
+    console.error('Failed to confirm', err)
+  }
+}
+
+const handleReject = async (id) => {
+  if (!confirm('Reject this pending transaction?')) return
+  try {
+    await transactionsStore.rejectTransaction(id)
+  } catch (err) {
+    console.error('Failed to reject', err)
+  }
+}
 </script>
 
 <template>
@@ -56,130 +73,141 @@ const formatCategory = (cat) => {
         <p class="page-subtitle mt-1">Manage agency income and expenses.</p>
       </div>
 
-      <div class="flex flex-col lg:flex-row gap-6">
-        <!-- Left Panel: Form -->
-        <div class="w-full lg:w-1/3 shrink-0">
-          <div class="card-base">
-            <h3 class="text-lg font-bold text-white mb-6">Record movement</h3>
-            
-            <div class="flex p-1 bg-white/5 rounded-lg mb-6">
-              <button 
-                @click="transactionType = 'cash_in'"
-                class="flex-1 py-2 text-sm font-medium rounded-md transition-all duration-200"
-                :class="transactionType === 'cash_in' ? 'bg-green-500/20 text-green-400 shadow-sm border border-green-500/30' : 'text-gray-400 hover:text-white'"
-              >
-                Cash In
-              </button>
-              <button 
-                @click="transactionType = 'cash_out'"
-                class="flex-1 py-2 text-sm font-medium rounded-md transition-all duration-200"
-                :class="transactionType === 'cash_out' ? 'bg-red-500/20 text-red-400 shadow-sm border border-red-500/30' : 'text-gray-400 hover:text-white'"
-              >
-                Cash Out
-              </button>
+      <!-- Record Transaction Panel - Full Width -->
+      <div class="bg-[var(--color-surface)] border border-gray-200 dark:border-[#1e293b] rounded-lg shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-gray-100 dark:border-[#1e293b] bg-white/[0.02]">
+          <h3 class="text-sm font-bold text-[var(--color-text-primary)] uppercase tracking-wider">Record Movement</h3>
+        </div>
+        <form @submit.prevent="submitTransaction" class="p-5 space-y-5">
+          <!-- Type Toggle -->
+          <div class="flex p-1 bg-white/5 rounded-lg w-full max-w-xs">
+            <button 
+              type="button"
+              @click="transactionType = 'cash_in'"
+              class="flex-1 py-2 text-sm font-medium rounded-md transition-all duration-200"
+              :class="transactionType === 'cash_in' ? 'bg-green-500/20 text-green-400 shadow-sm border border-green-500/30' : 'text-gray-400 hover:text-white'"
+            >
+              Cash In
+            </button>
+            <button 
+              type="button"
+              @click="transactionType = 'cash_out'"
+              class="flex-1 py-2 text-sm font-medium rounded-md transition-all duration-200"
+              :class="transactionType === 'cash_out' ? 'bg-red-500/20 text-red-400 shadow-sm border border-red-500/30' : 'text-gray-400 hover:text-white'"
+            >
+              Cash Out
+            </button>
+          </div>
+
+          <!-- Fields Row -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="form-label">Amount (DZD) <span class="required-asterisk">*</span></label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <span :class="transactionType === 'cash_in' ? 'text-green-400' : 'text-red-400'" class="font-bold">
+                    {{ transactionType === 'cash_in' ? '+' : '-' }}
+                  </span>
+                </div>
+                <input type="number" v-model="form.amount" required class="input-base pl-8 h-10" :class="transactionType === 'cash_in' ? 'focus:border-green-500' : 'focus:border-red-500'" />
+              </div>
             </div>
 
-            <form @submit.prevent="submitTransaction" class="space-y-4">
-              <div>
-                <label class="form-label">Amount (DZD) <span class="required-asterisk">*</span></label>
-                <div class="relative">
-                  <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <span :class="transactionType === 'cash_in' ? 'text-green-400' : 'text-red-400'" class="font-bold">
-                      {{ transactionType === 'cash_in' ? '+' : '-' }}
-                    </span>
-                  </div>
-                  <input type="number" v-model="form.amount" required class="input-base pl-8" :class="transactionType === 'cash_in' ? 'focus:border-green-500' : 'focus:border-red-500'" />
-                </div>
-              </div>
-
-              <div>
-                <label class="form-label">Category <span class="required-asterisk">*</span></label>
-                <div class="relative">
-                  <select v-model="form.category" required class="input-base appearance-none cursor-pointer">
-                    <option value="" disabled>Select category...</option>
-                    <template v-if="transactionType === 'cash_in'">
-                      <option value="client_payment">Client Payment</option>
-                      <option value="other">Other Income</option>
-                    </template>
-                    <template v-else>
-                      <option value="supplier_payment">Supplier Payment</option>
-                      <option value="expense">General Expense</option>
-                      <option value="other">Other Expense</option>
-                    </template>
-                  </select>
-
-                </div>
-              </div>
-
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label class="form-label">Date</label>
-                  <input type="date" v-model="form.date" class="input-base text-sm" />
-                </div>
-                <div></div>
-              </div>
-
-              <div>
-                <label class="form-label">Notes</label>
-                <textarea v-model="form.notes" rows="2" class="input-base resize-none text-sm"></textarea>
-              </div>
-
-              <button type="submit" class="w-full flex justify-center py-2.5 px-4 rounded-lg font-semibold transition-colors mt-2" :class="transactionType === 'cash_in' ? 'bg-green-500 hover:bg-green-400 text-green-950' : 'bg-red-500 hover:bg-red-400 text-red-950'">
-                Record Transaction
-              </button>
-            </form>
-          </div>
-        </div>
-
-        <!-- Right Panel: Logs -->
-        <div class="flex-1 card-base p-0 flex flex-col overflow-hidden">
-          <div class="p-6 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
-            <h3 class="text-lg font-bold text-white">Latest Transactions log</h3>
-            <div class="flex items-center gap-3">
-              <select v-model="period" class="input-base !w-32 ml-4 text-sm py-1.5 appearance-none cursor-pointer">
-                <option value="all_time">All Time</option>
-                <option value="daily">Today</option>
-                <option value="weekly">This Week</option>
-                <option value="monthly">This Month</option>
-                <option value="yearly">This Year</option>
+            <div>
+              <label class="form-label">Category <span class="required-asterisk">*</span></label>
+              <select v-model="form.category" required class="input-base h-10 appearance-none cursor-pointer">
+                <option value="" disabled>Select category...</option>
+                <template v-if="transactionType === 'cash_in'">
+                  <option value="client_payment">Client Payment</option>
+                  <option value="other">Other Income</option>
+                </template>
+                <template v-else>
+                  <option value="supplier_payment">Supplier Payment</option>
+                  <option value="expense">General Expense</option>
+                  <option value="other">Other Expense</option>
+                </template>
               </select>
             </div>
-          </div>
-          <div class="flex-1 overflow-y-auto">
-            <table class="w-full text-left">
-              <thead>
-                <tr>
-                  <th class="table-header">Category / Ref</th>
-                  <th class="table-header">Recorded by</th>
-                  <th class="table-header text-right">Amount</th>
-                  <th class="table-header text-right">Time</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-white/5">
-                <tr v-for="t in transactionsStore.transactions" :key="t.id" class="table-row group">
-                  <td class="table-cell">
-                    <div class="flex items-center">
-                      <div class="w-8 h-8 rounded flex items-center justify-center mr-3 shrink-0 text-xs font-bold" :class="t.type === 'cash_in' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'">{{ t.type === 'cash_in' ? '+' : '−' }}</div>
-                      <div>
-                        <p class="text-sm font-medium text-[var(--color-text-primary)]">{{ formatCategory(t.category) }}</p>
 
-                      </div>
-                    </div>
-                  </td>
-                  <td class="table-cell">
-                    <div class="flex items-center">
-                      <div class="w-6 h-6 rounded-full bg-[var(--color-surface-2)] text-[10px] font-bold text-[var(--color-text-primary)] flex items-center justify-center mr-2">{{ t.recorded_by?.name?.charAt(0) || 'A' }}</div>
-                      <span class="text-sm text-[var(--color-text-secondary)]">{{ t.recorded_by?.name || 'Unknown' }}</span>
-                    </div>
-                  </td>
-                  <td class="table-cell text-right font-bold" :class="t.type === 'cash_in' ? 'text-green-400' : 'text-red-400'">
-                    {{ t.type === 'cash_in' ? '+' : '-' }}{{ formatCurrency(t.amount) }}
-                  </td>
-                  <td class="table-cell text-right text-sm text-[var(--color-text-secondary)]">{{ new Date(t.created_at).toLocaleDateString() }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <div>
+              <label class="form-label">Date</label>
+              <input type="date" v-model="form.date" class="input-base h-10 text-sm" />
+            </div>
+
+            <div>
+              <label class="form-label">Notes</label>
+              <input type="text" v-model="form.notes" class="input-base h-10 text-sm" />
+            </div>
           </div>
+
+          <button type="submit" class="py-2.5 px-8 rounded-lg font-semibold transition-colors text-sm" :class="transactionType === 'cash_in' ? 'bg-green-500 hover:bg-green-400 text-green-950' : 'bg-red-500 hover:bg-red-400 text-red-950'">
+            Record Transaction
+          </button>
+        </form>
+      </div>
+
+      <!-- Transactions Log - Full Width -->
+      <div class="bg-[var(--color-surface)] border border-gray-200 dark:border-[#1e293b] rounded-lg shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-gray-100 dark:border-[#1e293b] bg-white/[0.02] flex justify-between items-center">
+          <h3 class="text-sm font-bold text-[var(--color-text-primary)] uppercase tracking-wider">Transactions Log</h3>
+          <select v-model="period" class="input-base !w-40 ml-4 text-sm py-1.5 appearance-none cursor-pointer">
+            <option value="all_time">All Time</option>
+            <option value="daily">Today</option>
+            <option value="weekly">This Week</option>
+            <option value="monthly">This Month</option>
+            <option value="yearly">This Year</option>
+          </select>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left">
+            <thead>
+              <tr class="border-b border-gray-100 dark:border-[#1e293b]">
+                <th class="text-[10px] uppercase tracking-wider text-gray-500 font-bold px-6 py-4">Category / Ref</th>
+                <th class="text-[10px] uppercase tracking-wider text-gray-500 font-bold px-6 py-4">Recorded by</th>
+                <th class="text-[10px] uppercase tracking-wider text-gray-500 font-bold px-6 py-4">Status</th>
+                <th class="text-[10px] uppercase tracking-wider text-gray-500 font-bold px-6 py-4 text-right">Amount</th>
+                <th class="text-[10px] uppercase tracking-wider text-gray-500 font-bold px-6 py-4 text-right">Date</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 dark:divide-[#1e293b]/50">
+              <tr v-for="t in transactionsStore.transactions" :key="t.id" class="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors" :class="t.status === 'pending' ? 'bg-amber-500/5' : ''">
+                <td class="px-6 py-4">
+                  <div class="flex items-center">
+                    <div class="w-8 h-8 rounded flex items-center justify-center mr-3 shrink-0 text-xs font-bold" :class="t.type === 'cash_in' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'">{{ t.type === 'cash_in' ? '+' : '−' }}</div>
+                    <div>
+                      <p class="text-sm font-medium text-[var(--color-text-primary)]">{{ formatCategory(t.category) }}</p>
+                      <p v-if="t.order_id" class="text-[10px] text-[var(--color-text-secondary)]">Order #{{ t.order_id }}</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-6 py-4">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-full bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 flex items-center justify-center text-[10px] font-bold text-[var(--color-primary)] shrink-0">{{ t.recorded_by?.name?.charAt(0) || 'A' }}</div>
+                    <span class="text-sm text-[var(--color-text-secondary)]">{{ t.recorded_by?.name || 'Unknown' }}</span>
+                  </div>
+                </td>
+                <td class="px-6 py-4">
+                  <template v-if="t.status === 'pending'">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400">Pending</span>
+                      <button @click="handleConfirm(t.id)" class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-colors">✓ Confirm</button>
+                      <button @click="handleReject(t.id)" class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors">✕</button>
+                    </div>
+                  </template>
+                  <span v-else class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400">Confirmed</span>
+                </td>
+                <td class="px-6 py-4 text-right font-bold" :class="t.type === 'cash_in' ? 'text-green-400' : 'text-red-400'">
+                  {{ t.type === 'cash_in' ? '+' : '-' }}{{ formatCurrency(t.amount) }}
+                </td>
+                <td class="px-6 py-4 text-right">
+                  <span class="text-xs text-[var(--color-text-secondary)]">{{ new Date(t.created_at).toLocaleDateString() }}</span>
+                </td>
+              </tr>
+              <tr v-if="transactionsStore.transactions.length === 0">
+                <td colspan="5" class="px-6 py-12 text-center text-sm text-gray-400">No transactions found for this period.</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

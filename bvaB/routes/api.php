@@ -43,6 +43,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
     Route::middleware('role:admin,accountant')->group(function (): void {
         Route::apiResource('transactions', TransactionController::class);
+        Route::patch('/transactions/{transaction}/confirm', [TransactionController::class, 'confirm']);
+        Route::delete('/transactions/{transaction}/reject', [TransactionController::class, 'reject']);
     });
     Route::delete('/transactions/{transaction}', [TransactionController::class, 'destroy'])->middleware('role:admin');
 

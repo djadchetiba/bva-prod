@@ -78,8 +78,8 @@ const getMainClient = (order) => {
   <MainLayout>
     <div class="space-y-6">
       
-      <!-- Hero Card -->
-      <div class="relative overflow-hidden rounded-lg bg-gradient-to-r from-[var(--color-surface)] to-[var(--color-surface-2)] border border-white/10 p-8 shadow-lg">
+      <!-- Hero Card (Admin Only) -->
+      <div v-if="auth.role === 'admin'" class="relative overflow-hidden rounded-lg bg-gradient-to-r from-[var(--color-surface)] to-[var(--color-surface-2)] border border-white/10 p-8 shadow-lg">
         <div class="absolute top-0 right-0 -mt-4 -mr-4 w-32 h-32 bg-[var(--color-primary)] opacity-10 rounded-full blur-3xl pointer-events-none"></div>
         <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
@@ -117,56 +117,32 @@ const getMainClient = (order) => {
           <div class="bg-[var(--color-surface)] border border-gray-200 dark:border-[#1e293b] rounded-lg p-5 shadow-sm">
             <p class="text-[10px] font-bold text-gray-500 dark:text-gray-400 tracking-wider uppercase mb-1">Total Orders</p>
             <p class="text-3xl font-bold text-[var(--color-text-primary)]">{{ stats.totalOrders }}</p>
-            <div class="mt-4 flex items-center text-[11px] font-medium" v-if="period !== 'all_time'">
-              <span class="px-1.5 py-0.5 rounded" :class="stats.trends?.orders >= 0 ? 'bg-teal-500/10 text-teal-500 dark:text-teal-400' : 'bg-red-500/10 text-red-500 dark:text-red-400'">
-                {{ stats.trends?.orders > 0 ? '+' : '' }}{{ stats.trends?.orders || 0 }}%
-              </span>
-              <span class="text-gray-500 ml-2">vs previous period</span>
-            </div>
           </div>
 
           <!-- Cash In Card -->
           <div v-if="auth.role !== 'agent'" class="bg-[var(--color-surface)] border border-gray-200 dark:border-[#1e293b] rounded-lg p-5 shadow-sm">
             <p class="text-[10px] font-bold text-gray-500 dark:text-gray-400 tracking-wider uppercase mb-1">Cash In</p>
             <p class="text-3xl font-bold text-green-500 dark:text-green-400">{{ formatCurrency(stats.cashIn) }}</p>
-            <div class="mt-4 flex items-center text-[11px] font-medium" v-if="period !== 'all_time'">
-              <span class="px-1.5 py-0.5 rounded" :class="stats.trends?.cash_in >= 0 ? 'bg-teal-500/10 text-teal-500 dark:text-teal-400' : 'bg-red-500/10 text-red-500 dark:text-red-400'">
-                {{ stats.trends?.cash_in > 0 ? '+' : '' }}{{ stats.trends?.cash_in || 0 }}%
-              </span>
-              <span class="text-gray-500 ml-2">vs previous period</span>
-            </div>
           </div>
 
           <!-- Cash Out Card -->
           <div v-if="auth.role !== 'agent'" class="bg-[var(--color-surface)] border border-gray-200 dark:border-[#1e293b] rounded-lg p-5 shadow-sm">
             <p class="text-[10px] font-bold text-gray-500 dark:text-gray-400 tracking-wider uppercase mb-1">Cash Out</p>
             <p class="text-3xl font-bold text-red-500 dark:text-red-400">{{ formatCurrency(stats.cashOut) }}</p>
-            <div class="mt-4 flex items-center text-[11px] font-medium" v-if="period !== 'all_time'">
-              <span class="px-1.5 py-0.5 rounded" :class="stats.trends?.cash_out >= 0 ? 'bg-red-500/10 text-red-500 dark:text-red-400' : 'bg-teal-500/10 text-teal-500 dark:text-teal-400'">
-                {{ stats.trends?.cash_out > 0 ? '+' : '' }}{{ stats.trends?.cash_out || 0 }}%
-              </span>
-              <span class="text-gray-500 ml-2">vs previous period</span>
-            </div>
           </div>
 
           <!-- Net Balance Card -->
           <div v-if="auth.role !== 'agent'" class="bg-[var(--color-surface)] border border-gray-200 dark:border-[#1e293b] rounded-lg p-5 shadow-sm">
             <p class="text-[10px] font-bold text-gray-500 dark:text-gray-400 tracking-wider uppercase mb-1">Net Balance</p>
             <p class="text-3xl font-bold text-[var(--color-primary)]">{{ formatCurrency(stats.netBalance) }}</p>
-            <div class="mt-4 flex items-center text-[11px] font-medium" v-if="period !== 'all_time'">
-              <span class="px-1.5 py-0.5 rounded" :class="stats.trends?.net_balance >= 0 ? 'bg-teal-500/10 text-teal-500 dark:text-teal-400' : 'bg-red-500/10 text-red-500 dark:text-red-400'">
-                {{ stats.trends?.net_balance > 0 ? '+' : '' }}{{ stats.trends?.net_balance || 0 }}%
-              </span>
-              <span class="text-gray-500 ml-2">vs previous period</span>
-            </div>
           </div>
         </div>
       </div>
 
       <!-- Main Content Area -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Latest Orders (span 2) -->
-        <div class="lg:col-span-2 bg-[var(--color-surface)] border border-gray-200 dark:border-[#1e293b] rounded-lg shadow-sm flex flex-col overflow-hidden">
+      <div>
+        <!-- Latest Orders (full width) -->
+        <div class="bg-[var(--color-surface)] border border-gray-200 dark:border-[#1e293b] rounded-lg shadow-sm flex flex-col overflow-hidden">
           <div class="p-6 border-b border-gray-100 dark:border-[#1e293b] flex justify-between items-center">
             <h3 class="text-lg font-bold text-[var(--color-text-primary)]">Latest Orders</h3>
             <router-link to="/orders" class="text-sm text-[var(--color-primary)] dark:text-teal-400 hover:opacity-80 font-medium">View all</router-link>
@@ -204,44 +180,7 @@ const getMainClient = (order) => {
           </div>
         </div>
 
-        <!-- Weekly Chart (Placeholder for now) -->
-        <div v-if="auth.role !== 'agent'" class="card-base flex flex-col">
-          <div class="flex justify-between items-center mb-6">
-            <h3 class="text-lg font-bold text-white">Cash Flow</h3>
-            <select class="bg-white/5 border border-white/10 rounded text-xs text-gray-300 py-1 px-2 focus:outline-none">
-              <option>This Week</option>
-              <option>Last Week</option>
-            </select>
-          </div>
-          <div class="flex-1 min-h-[250px] relative rounded-lg border border-white/5 bg-white/[0.02] flex items-center justify-center overflow-hidden">
-            <!-- Decorative bars representing a chart -->
-            <div class="absolute inset-0 p-4 flex items-end justify-between gap-2 opacity-50">
-              <div class="w-full flex justify-center gap-1 group">
-                <div class="w-4 bg-green-500/60 rounded-t-sm h-[40%] group-hover:bg-green-400 transition-colors"></div>
-                <div class="w-4 bg-red-500/60 rounded-t-sm h-[20%] group-hover:bg-red-400 transition-colors"></div>
-              </div>
-              <div class="w-full flex justify-center gap-1 group">
-                <div class="w-4 bg-green-500/60 rounded-t-sm h-[60%] group-hover:bg-green-400 transition-colors"></div>
-                <div class="w-4 bg-red-500/60 rounded-t-sm h-[10%] group-hover:bg-red-400 transition-colors"></div>
-              </div>
-              <div class="w-full flex justify-center gap-1 group">
-                <div class="w-4 bg-green-500/60 rounded-t-sm h-[30%] group-hover:bg-green-400 transition-colors"></div>
-                <div class="w-4 bg-red-500/60 rounded-t-sm h-[30%] group-hover:bg-red-400 transition-colors"></div>
-              </div>
-              <div class="w-full flex justify-center gap-1 group">
-                <div class="w-4 bg-green-500/60 rounded-t-sm h-[80%] group-hover:bg-green-400 transition-colors"></div>
-                <div class="w-4 bg-red-500/60 rounded-t-sm h-[40%] group-hover:bg-red-400 transition-colors"></div>
-              </div>
-              <div class="w-full flex justify-center gap-1 group">
-                <div class="w-4 bg-green-500/60 rounded-t-sm h-[50%] group-hover:bg-green-400 transition-colors"></div>
-                <div class="w-4 bg-red-500/60 rounded-t-sm h-[15%] group-hover:bg-red-400 transition-colors"></div>
-              </div>
-            </div>
-            <div class="relative z-10 text-center">
-              <p class="text-sm text-gray-400 font-medium bg-[var(--color-surface)] px-3 py-1 rounded-full border border-white/10 shadow-lg">Chart component ready for integration</p>
-            </div>
-          </div>
-        </div>
+
       </div>
     </div>
   </MainLayout>

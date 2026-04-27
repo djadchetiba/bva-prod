@@ -18,9 +18,12 @@
   --font-sans: 'Inter', sans-serif;
 }
 
+:root {
+  color-scheme: dark;
+}
+
 body {
   @apply bg-[var(--color-background)] text-[var(--color-text-primary)] font-sans antialiased h-screen overflow-hidden;
-  color-scheme: dark;
 }
 
 .light-theme {
@@ -92,23 +95,6 @@ body {
   --color-border: var(--color-border-default);
 }
 
-.light-theme input, .light-theme select, .light-theme textarea {
-  background-color: var(--color-bg-input) !important;
-  color: var(--color-text-input) !important;
-  border: 1px solid var(--color-border-input) !important;
-  border-radius: 6px !important;
-  padding: 8px 12px !important;
-  font-size: 14px !important;
-  transition: border-color 150ms, box-shadow 150ms !important;
-}
-
-.light-theme input:focus, .light-theme select:focus, .light-theme textarea:focus,
-.light-theme input:focus-within, .light-theme select:focus-within, .light-theme textarea:focus-within {
-  border-color: var(--color-border-input-focus) !important;
-  box-shadow: var(--shadow-input-focus) !important;
-  outline: none !important;
-}
-
 .light-theme input::placeholder, .light-theme textarea::placeholder {
   color: var(--color-text-muted) !important;
 }
@@ -155,20 +141,12 @@ select.input-base option {
 
 .light-theme select.input-base {
   background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-}
-.light-theme select.input-base:focus {
-  border-color: var(--color-brand-primary);
-  box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+  border-color: #e2e8f0;
 }
 .light-theme .input-base {
   background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  border-color: #e2e8f0;
   color: #0f172a;
-}
-.light-theme .input-base:focus {
-  border-color: var(--color-brand-primary);
-  box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
 }
 
 .btn-primary {
@@ -178,8 +156,6 @@ select.input-base option {
 .light-theme .btn-primary {
   background-color: var(--color-brand-primary) !important;
   color: white !important;
-  border-radius: 8px;
-  font-weight: 600;
 }
 .light-theme .btn-primary:hover {
   background-color: #0D9488 !important;
@@ -191,10 +167,8 @@ select.input-base option {
 
 .light-theme .btn-secondary {
   background-color: transparent !important;
-  border: 1px solid var(--color-border-default) !important;
+  border-color: var(--color-border-default) !important;
   color: var(--color-text-primary) !important;
-  border-radius: 8px;
-  font-weight: 500;
 }
 .light-theme .btn-secondary:hover {
   background-color: #F8FAFC !important;
@@ -221,8 +195,7 @@ select.input-base option {
 }
 
 .light-theme .card-base {
-  border: 1px solid var(--color-border-card);
-  border-radius: 8px;
+  border-color: var(--color-border-card);
   box-shadow: var(--shadow-card);
 }
 
@@ -293,12 +266,7 @@ select.input-base option {
 
 .light-theme .table-header {
   background-color: var(--color-bg-table-header);
-  font-size: 12px;
-  font-weight: 600;
   color: var(--color-text-muted) !important;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 12px 16px;
 }
 
 .table-row {
@@ -313,62 +281,36 @@ select.input-base option {
 }
 
 .table-cell {
-  @apply px-4 py-4;
+  @apply px-4 py-4 text-sm;
 }
 
 .light-theme .table-cell {
-  font-size: 14px;
   color: var(--color-text-primary);
-  padding: 14px 16px;
 }
 
 .badge {
   @apply px-2.5 py-1 rounded-full text-xs font-medium;
 }
 
-/* Light theme overrides for Status Badges */
+/* Light theme overrides for Status Badges — colors only */
 .light-theme .badge.bg-amber-500\/10 {
   background-color: var(--color-status-warning-bg) !important;
   color: var(--color-status-warning) !important;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  border: none !important;
 }
 
 .light-theme .badge.bg-green-500\/10 {
   background-color: var(--color-status-success-bg) !important;
   color: var(--color-status-success) !important;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  border: none !important;
 }
 
 .light-theme .badge.bg-gray-500\/10 {
   background-color: var(--color-status-info-bg) !important;
   color: var(--color-status-info) !important;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  border: none !important;
 }
 
 .light-theme .badge.bg-red-500\/10 {
   background-color: var(--color-status-danger-bg) !important;
   color: var(--color-status-danger) !important;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  border: none !important;
 }
 
 .kpi-label {
@@ -465,7 +407,6 @@ select.input-base option {
   background-color: #F1F5F9 !important;
   color: #1E293B !important;
   border-left-color: #CBD5E1 !important;
-  transform: translateX(0.25rem);
 }
 
 
@@ -496,4 +437,95 @@ select.input-base option {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.2);
+}
+.light-theme ::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.1);
+}
+.light-theme ::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+/* ── Action Buttons ── */
+.action-btn {
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.action-btn-edit {
+  color: var(--color-text-secondary);
+  background: rgba(255, 255, 255, 0.05);
+}
+.action-btn-edit:hover {
+  color: var(--color-primary);
+  background: rgba(45, 212, 191, 0.1);
+  border-color: rgba(45, 212, 191, 0.2);
+}
+
+.action-btn-delete {
+  color: var(--color-text-secondary);
+  background: rgba(255, 255, 255, 0.05);
+}
+.action-btn-delete:hover {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.1);
+  border-color: rgba(248, 113, 113, 0.2);
+}
+
+.light-theme .action-btn-edit {
+  color: #64748B;
+  background: #F1F5F9;
+  border: 1px solid #E2E8F0;
+}
+.light-theme .action-btn-edit:hover {
+  color: var(--color-brand-primary);
+  background: var(--color-brand-primary-light);
+  border-color: var(--color-brand-primary);
+}
+
+.light-theme .action-btn-delete {
+  color: #64748B;
+  background: #F1F5F9;
+  border: 1px solid #E2E8F0;
+}
+.light-theme .action-btn-delete:hover {
+  color: #DC2626;
+  background: #FEE2E2;
+  border-color: #FECACA;
+}
+
+/* ── Role Badges (light theme) ── */
+.light-theme .badge.bg-purple-500\/10 {
+  background-color: #F3E8FF !important;
+  color: #7C3AED !important;
+  border-color: #DDD6FE !important;
+}
+.light-theme .badge.bg-blue-500\/10 {
+  background-color: #DBEAFE !important;
+  color: #2563EB !important;
+  border-color: #BFDBFE !important;
+}
+.light-theme .badge.bg-amber-500\/10 {
+  background-color: #FEF3C7 !important;
+  color: #D97706 !important;
+  border-color: #FDE68A !important;
+}
+
+/* ── Status toggle badge (light) ── */
+.light-theme .badge.bg-green-500\/10.text-green-400 {
+  background-color: var(--color-status-success-bg) !important;
+  color: var(--color-status-success) !important;
+}
+.light-theme .badge.bg-gray-500\/10.text-gray-400 {
+  background-color: #F1F5F9 !important;
+  color: #64748B !important;
+}
+
+/* ── Inline-styled tables (Activity, Cashflow) — light theme fixes ── */
+.light-theme .bg-\[var\(--color-surface\)\] {
+  background-color: #FFFFFF !important;
 }
