@@ -2,9 +2,10 @@ import { defineStore } from 'pinia'
 
 export const useUiStore = defineStore('ui', {
   state: () => ({
-    sidebarOpen: true,
+    sidebarOpen: false,
     darkMode: localStorage.getItem('bvab_theme') !== 'light',
     activeRoute: '/dashboard',
+    language: localStorage.getItem('bvab_language') || 'en',
   }),
   actions: {
     toggleDarkMode() {
@@ -22,6 +23,11 @@ export const useUiStore = defineStore('ui', {
       } else {
         document.documentElement.classList.remove('light-theme')
       }
+    },
+    setLanguage(language) {
+      this.language = language
+      localStorage.setItem('bvab_language', language)
+      document.documentElement.lang = language
     }
   }
 })

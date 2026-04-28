@@ -1,4 +1,5 @@
 <script setup>
+import { useI18n } from '@/composables/useI18n'
 import MainLayout from '@/components/layout/MainLayout.vue'
 import { ref, onMounted, computed, watch } from 'vue'
 import { useOrdersStore } from '@/stores/orders'
@@ -8,18 +9,19 @@ import { useRoute } from 'vue-router'
 const ordersStore = useOrdersStore()
 const auth = useAuthStore()
 const route = useRoute()
+const { locale, t } = useI18n()
 
 const filters = ref({
-  payment_status: 'All',
+  payment_status: 'all',
   search: ''
 })
 
-const tabs = ['All', 'Paid', 'Deposit', 'Pending', 'Canceled']
+const tabs = ['all', 'paid', 'deposit', 'pending', 'canceled']
 
 const fetchOrders = async () => {
   const params = {}
-  if (filters.value.payment_status !== 'All') {
-    params.payment_status = filters.value.payment_status.toLowerCase()
+  if (filters.value.payment_status !== 'all') {
+    params.payment_status = filters.value.payment_status
     if (params.payment_status === 'pending') params.payment_status = 'no_payment'
   }
   await ordersStore.fetchOrders(params)
@@ -66,13 +68,12 @@ const getStatusClass = (status) => {
 }
 
 const formatStatus = (status) => {
-  if (status === 'no_payment') return 'PENDING'
   if (!status) return ''
-  return status.toUpperCase()
+  return t(`status.${status}`)
 }
 
 const getMainClient = (order) => {
-  if (!order.order_members || order.order_members.length === 0) return 'Unknown'
+  if (!order.order_members || order.order_members.length === 0) return t('common.unknown')
   const main = order.order_members.find(m => m.is_main) || order.order_members[0]
   return `${main.first_name} ${main.last_name}`
 }
@@ -84,11 +85,11 @@ const getMainClient = (order) => {
       <!-- Header Area -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 class="page-title">Orders</h2>
-          <p class="page-subtitle mt-1">Manage and track all visa applications.</p>
+          <h2 class="page-title">{{ t('orders.title') }}</h2>
+          <p class="page-subtitle mt-1">{{ t('orders.subtitle') }}</p>
         </div>
         <div class="flex items-center gap-3">
-          <router-link v-if="auth.role !== 'accountant'" to="/orders/new" class="btn-primary flex items-center gap-2">New Order
+          <router-link v-if="auth.role !== 'accountant'" to="/orders/new" class="btn-primary flex items-center gap-2">{{ t('orders.newOrder') }}
           </router-link>
         </div>
       </div>
@@ -103,12 +104,12 @@ const getMainClient = (order) => {
             class="px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap"
             :class="filters.payment_status === tab ? 'bg-white/10 text-[var(--color-text-primary)]' : 'text-gray-400 hover:text-white hover:bg-white/5'"
           >
-            {{ tab }}
+            {{ t(`orders.tabs.${tab}`) }}
           </button>
         </div>
         <div class="p-3 border-t border-white/5 sm:border-t-0 sm:border-l sm:w-72">
           <div class="relative">
-            <input type="text" v-model="filters.search" placeholder="Search orders..." class="input-base h-9 text-sm px-3" />
+            <input type="text" v-model="filters.search" :placeholder="t('orders.searchPlaceholder')" class="input-base h-9 text-sm px-3" />
           </div>
         </div>
       </div>
@@ -116,16 +117,16 @@ const getMainClient = (order) => {
       <!-- Table -->
       <div class="card-base p-0 overflow-hidden rounded-t-none border-t-0">
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
+          <table class="w-full text-left border-collapse min-w-[700px]">
             <thead>
               <tr>
-                <th class="table-header">Client</th>
-                <th class="table-header">Service</th>
-                <th class="table-header">Agent</th>
-                <th class="table-header">Status</th>
-                <th class="table-header text-right">Amount</th>
-                <th class="table-header text-right">Date</th>
-                <th class="table-header">Actions</th>
+                <th class="table-header text-left">{{ t('dashboard.client') }}</th>
+                <th class="table-header text-left">{{ t('common.service') }}</th>
+                <th class="table-header text-left">{{ t('orders.agent') }}</th>
+                <th class="table-header text-left">{{ t('common.status') }}</th>
+                <th class="table-header text-right">{{ t('common.amount') }}</th>
+                <th class="table-header text-right">{{ t('orders.date') }}</th>
+                <th v-if="auth.role !== 'accountant'" class="table-header text-left">{{ t('common.actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -137,7 +138,7 @@ const getMainClient = (order) => {
                 <td class="table-cell">
                   <span class="flex items-center text-sm text-[var(--color-text-secondary)]">
                     <div class="w-1.5 h-1.5 rounded-full bg-blue-500 mr-2"></div>
-                    {{ order.service ? order.service.name : 'Unknown' }}
+                    {{ order.service ? order.service.name : t('common.unknown') }}
                   </span>
                 </td>
                 <td class="table-cell text-sm text-[var(--color-text-secondary)]">{{ order.agent ? order.agent.name : '' }}</td>
@@ -147,9 +148,9 @@ const getMainClient = (order) => {
                   </span>
                 </td>
                 <td class="table-cell text-right font-medium text-[var(--color-text-primary)]">{{ formatCurrency(order.total_amount) }}</td>
-                <td class="table-cell text-right text-sm text-[var(--color-text-secondary)]">{{ new Date(order.created_at).toLocaleDateString() }}</td>
-                <td class="table-cell">
-                  <router-link v-if="auth.role !== 'accountant'" :to="`/orders/${order.id}`" class="text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] transition-colors">View →</router-link>
+                <td class="table-cell text-right text-sm text-[var(--color-text-secondary)]">{{ new Date(order.created_at).toLocaleDateString(locale) }}</td>
+                <td v-if="auth.role !== 'accountant'" class="table-cell">
+                  <router-link :to="`/orders/${order.id}`" class="text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] transition-colors">{{ t('orders.view') }} →</router-link>
                 </td>
               </tr>
             </tbody>

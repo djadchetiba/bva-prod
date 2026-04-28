@@ -1,9 +1,11 @@
 <script setup>
+import { useI18n } from '@/composables/useI18n'
 import MainLayout from '@/components/layout/MainLayout.vue'
 import { ref, onMounted, computed } from 'vue'
 import api from '@/services/api'
 
 const users = ref([])
+const { t } = useI18n()
 const isModalOpen = ref(false)
 const editingUser = ref(null)
 const error = ref('')
@@ -60,17 +62,17 @@ const submitUser = async () => {
     isModalOpen.value = false
     await loadUsers()
   } catch (err) {
-    error.value = err?.response?.data?.message || 'Failed to save user.'
+    error.value = err?.response?.data?.message || t('users.saveFailed')
   }
 }
 
 const deleteUser = async (user) => {
-  if (!confirm(`Delete "${user.name}"?`)) return
+  if (!confirm(t('users.deleteConfirm', { name: user.name }))) return
   try {
     await api.delete(`/users/${user.id}`)
     await loadUsers()
   } catch (err) {
-    alert(err?.response?.data?.message || 'Failed to delete user.')
+    alert(err?.response?.data?.message || t('users.deleteFailed'))
   }
 }
 
@@ -80,7 +82,7 @@ const toggleStatus = async (user) => {
     await api.put(`/users/${user.id}`, { status: newStatus })
     user.status = newStatus
   } catch (err) {
-    alert('Failed to update status.')
+    alert(t('users.updateStatusFailed'))
   }
 }
 </script>
@@ -90,14 +92,14 @@ const toggleStatus = async (user) => {
     <div class="space-y-6">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 class="page-title">Users</h2>
-          <p class="page-subtitle mt-1">Manage system access and roles.</p>
+          <h2 class="page-title">{{ t('users.title') }}</h2>
+          <p class="page-subtitle mt-1">{{ t('users.subtitle') }}</p>
         </div>
         <div class="flex items-center gap-3">
           <div class="relative w-full sm:w-64">
-            <input type="text" v-model="searchQuery" placeholder="Search users..." class="input-base h-9 text-sm px-3" />
+            <input type="text" v-model="searchQuery" :placeholder="t('users.searchPlaceholder')" class="input-base h-9 text-sm px-3" />
           </div>
-          <button @click="openCreate" class="btn-primary flex items-center">Add User
+          <button @click="openCreate" class="btn-primary flex items-center">{{ t('users.addUser') }}
           </button>
         </div>
       </div>
@@ -105,14 +107,14 @@ const toggleStatus = async (user) => {
       <!-- Table -->
       <div class="card-base p-0 overflow-hidden">
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
+          <table class="w-full text-left border-collapse min-w-[600px]">
             <thead>
               <tr>
-                <th class="table-header">Name</th>
-                <th class="table-header">Email</th>
-                <th class="table-header">Role</th>
-                <th class="table-header">Status</th>
-                <th class="table-header">Actions</th>
+                <th class="table-header text-left">{{ t('common.name') }}</th>
+                <th class="table-header text-left">{{ t('common.email') }}</th>
+                <th class="table-header text-left">{{ t('common.role') }}</th>
+                <th class="table-header text-left">{{ t('common.status') }}</th>
+                <th class="table-header text-left">{{ t('common.actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -131,17 +133,17 @@ const toggleStatus = async (user) => {
                     'bg-purple-500/10 text-purple-400 border border-purple-500/20': user.role === 'admin',
                     'bg-blue-500/10 text-blue-400 border border-blue-500/20': user.role === 'agent',
                     'bg-amber-500/10 text-amber-400 border border-amber-500/20': user.role === 'accountant'
-                  }">{{ user.role }}</span>
+                  }">{{ t(`roles.${user.role}`) }}</span>
                 </td>
                 <td class="table-cell">
                   <button @click="toggleStatus(user)" class="badge cursor-pointer transition-colors" :class="user.status === 'active' ? 'bg-green-500/10 text-green-400 hover:bg-green-500/20' : 'bg-gray-500/10 text-gray-400 hover:bg-gray-500/20'">
-                    {{ user.status }}
+                    {{ user.status === 'active' ? t('common.active') : t('common.inactive') }}
                   </button>
                 </td>
                 <td class="table-cell">
                   <div class="flex items-center gap-2">
-                    <button @click="openEdit(user)" class="action-btn action-btn-edit">Edit</button>
-                    <button @click="deleteUser(user)" class="action-btn action-btn-delete">Delete</button>
+                    <button @click="openEdit(user)" class="action-btn action-btn-edit">{{ t('common.edit') }}</button>
+                    <button @click="deleteUser(user)" class="action-btn action-btn-delete">{{ t('common.delete') }}</button>
                   </div>
                 </td>
               </tr>
@@ -155,21 +157,21 @@ const toggleStatus = async (user) => {
     <div v-if="isModalOpen" class="fixed inset-0 bg-[#0f1923]/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div class="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg w-full max-w-md overflow-hidden shadow-2xl">
         <div class="p-6 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
-          <h3 class="text-xl font-bold text-[var(--color-text-primary)]">{{ editingUser ? 'Edit User' : 'Add User' }}</h3>
+          <h3 class="text-xl font-bold text-[var(--color-text-primary)]">{{ editingUser ? t('users.editUser') : t('users.addUser') }}</h3>
           <button @click="isModalOpen = false" class="text-gray-400 hover:text-white transition-colors text-sm">✕</button>
         </div>
         <form @submit.prevent="submitUser" class="p-6 space-y-4">
           <p v-if="error" class="text-red-400 text-sm bg-red-400/10 border border-red-400/20 rounded px-3 py-2">{{ error }}</p>
           <div>
-            <label class="form-label">Full Name</label>
+            <label class="form-label">{{ t('users.fullName') }}</label>
             <input v-model="form.name" type="text" required class="input-base" />
           </div>
           <div>
-            <label class="form-label">Email Address</label>
+            <label class="form-label">{{ t('users.emailAddress') }}</label>
             <input v-model="form.email" type="email" required class="input-base" />
           </div>
           <div>
-            <label class="form-label">Password <span v-if="editingUser" class="lowercase text-gray-500 font-normal">(leave blank to keep current)</span></label>
+            <label class="form-label">{{ t('common.password') }} <span v-if="editingUser" class="lowercase text-gray-500 font-normal">{{ t('users.leaveBlank') }}</span></label>
             <div class="relative">
               <input v-model="form.password" :type="showPassword ? 'text' : 'password'" :required="!editingUser" class="input-base pr-10" />
               <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-200 transition-colors">
@@ -180,17 +182,17 @@ const toggleStatus = async (user) => {
           </div>
           <div class="grid grid-cols-2 gap-4">
             <div>
-              <label class="form-label">Role</label>
+              <label class="form-label">{{ t('common.role') }}</label>
               <select v-model="form.role" class="input-base">
-                <option value="agent">Agent</option>
-                <option value="accountant">Accountant</option>
+                <option value="agent">{{ t('users.agent') }}</option>
+                <option value="accountant">{{ t('users.accountant') }}</option>
               </select>
             </div>
             <div>
-              <label class="form-label">Status</label>
+              <label class="form-label">{{ t('common.status') }}</label>
               <select v-model="form.status" class="input-base">
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
+                <option value="active">{{ t('common.active') }}</option>
+                <option value="inactive">{{ t('common.inactive') }}</option>
               </select>
             </div>
           </div>
@@ -202,13 +204,13 @@ const toggleStatus = async (user) => {
                 :class="form.can_edit_after_lock ? 'translate-x-5' : ''"></span>
             </button>
             <div>
-              <p class="text-sm font-medium text-[var(--color-text-primary)]">Edit after 15 min</p>
-              <p class="text-[10px] text-gray-400">Allow this agent to edit orders past the 15-minute lock window.</p>
+              <p class="text-sm font-medium text-[var(--color-text-primary)]">{{ t('users.editAfter15') }}</p>
+              <p class="text-[10px] text-gray-400">{{ t('users.editAfter15Hint') }}</p>
             </div>
           </div>
           <div class="flex gap-3 pt-2">
-            <button type="button" @click="isModalOpen = false" class="btn-secondary flex-1">Cancel</button>
-            <button type="submit" class="btn-primary flex-1">{{ editingUser ? 'Save Changes' : 'Create User' }}</button>
+            <button type="button" @click="isModalOpen = false" class="btn-secondary flex-1">{{ t('common.cancel') }}</button>
+            <button type="submit" class="btn-primary flex-1">{{ editingUser ? t('common.saveChanges') : t('users.createUser') }}</button>
           </div>
         </form>
       </div>

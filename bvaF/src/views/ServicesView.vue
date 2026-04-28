@@ -1,10 +1,12 @@
 <script setup>
+import { useI18n } from '@/composables/useI18n'
 import MainLayout from '@/components/layout/MainLayout.vue'
 import { ref, onMounted, computed } from 'vue'
 import api from '@/services/api'
 import { useServicesStore } from '@/stores/services'
 
 const servicesStore = useServicesStore()
+const { t } = useI18n()
 const isModalOpen = ref(false)
 const editingService = ref(null)
 const error = ref('')
@@ -42,17 +44,17 @@ const submitService = async () => {
     isModalOpen.value = false
     await servicesStore.fetchServices()
   } catch (err) {
-    error.value = err?.response?.data?.message || 'Failed to save service.'
+    error.value = err?.response?.data?.message || t('services.saveFailed')
   }
 }
 
 const deleteService = async (service) => {
-  if (!confirm(`Delete "${service.name}"?`)) return
+  if (!confirm(t('services.deleteConfirm', { name: service.name }))) return
   try {
     await api.delete(`/services/${service.id}`)
     await servicesStore.fetchServices()
   } catch (err) {
-    alert(err?.response?.data?.message || 'Failed to delete service.')
+    alert(err?.response?.data?.message || t('services.deleteFailed'))
   }
 }
 
@@ -61,7 +63,7 @@ const toggleFavorite = async (service) => {
     await api.patch(`/services/${service.id}/toggle-favorite`)
     service.is_favorite = !service.is_favorite
   } catch (err) {
-    alert('Failed to toggle favorite.')
+    alert(t('services.toggleFavoriteFailed'))
   }
 }
 </script>
@@ -71,14 +73,14 @@ const toggleFavorite = async (service) => {
     <div class="space-y-6">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 class="page-title">Services</h2>
-          <p class="page-subtitle mt-1">Manage visa lines and their pricing.</p>
+          <h2 class="page-title">{{ t('services.title') }}</h2>
+          <p class="page-subtitle mt-1">{{ t('services.subtitle') }}</p>
         </div>
         <div class="flex items-center gap-3">
           <div class="relative w-full sm:w-64">
-            <input type="text" v-model="searchQuery" placeholder="Search services..." class="input-base h-9 text-sm px-3" />
+            <input type="text" v-model="searchQuery" :placeholder="t('services.searchPlaceholder')" class="input-base h-9 text-sm px-3" />
           </div>
-          <button @click="openModal()" class="btn-primary flex items-center">Add Service
+          <button @click="openModal()" class="btn-primary flex items-center">{{ t('services.addService') }}
           </button>
         </div>
       </div>
@@ -106,11 +108,11 @@ const toggleFavorite = async (service) => {
           <div class="flex items-center justify-between mt-5 pt-4 border-t border-gray-100 dark:border-[#1e293b]">
             <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full" 
               :class="service.status === 'active' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-gray-500/10 text-gray-400'">
-              {{ service.status }}
+              {{ service.status === 'active' ? t('common.active') : t('common.inactive') }}
             </span>
             <div class="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button @click="openModal(service)" class="action-btn action-btn-edit">Edit</button>
-              <button @click="deleteService(service)" class="action-btn action-btn-delete">Delete</button>
+              <button @click="openModal(service)" class="action-btn action-btn-edit">{{ t('common.edit') }}</button>
+              <button @click="deleteService(service)" class="action-btn action-btn-delete">{{ t('common.delete') }}</button>
             </div>
           </div>
         </div>
@@ -121,36 +123,36 @@ const toggleFavorite = async (service) => {
     <div v-if="isModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div class="bg-[var(--color-surface)] border border-white/10 rounded-lg w-full max-w-md shadow-2xl">
         <div class="p-6 border-b border-white/5 flex justify-between items-center">
-          <h3 class="text-lg font-bold text-[var(--color-text-primary)]">{{ editingService ? 'Edit Service' : 'Add Service' }}</h3>
+          <h3 class="text-lg font-bold text-[var(--color-text-primary)]">{{ editingService ? t('services.editService') : t('services.addService') }}</h3>
           <button @click="isModalOpen = false" class="text-gray-400 hover:text-white text-sm">✕</button>
         </div>
         <form @submit.prevent="submitService" class="p-6 space-y-4">
           <p v-if="error" class="text-red-400 text-sm bg-red-400/10 border border-red-400/20 rounded px-3 py-2">{{ error }}</p>
           <div>
-            <label class="form-label">Service Name</label>
+            <label class="form-label">{{ t('services.serviceName') }}</label>
             <input type="text" v-model="modalForm.name" required class="input-base" />
           </div>
           <div>
-            <label class="form-label">Price (DZD)</label>
+            <label class="form-label">{{ t('services.price') }}</label>
             <input type="number" v-model="modalForm.price" required min="0" class="input-base" />
           </div>
           <div class="flex items-center justify-between bg-white/5 p-3 rounded-lg">
-            <span class="text-sm text-[var(--color-text-primary)]">Favorite / Popular</span>
+            <span class="text-sm text-[var(--color-text-primary)]">{{ t('services.favoritePopular') }}</span>
             <label class="relative inline-flex items-center cursor-pointer">
               <input type="checkbox" v-model="modalForm.is_favorite" class="sr-only peer">
               <div class="w-9 h-5 bg-gray-600 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[var(--color-primary)]"></div>
             </label>
           </div>
           <div class="flex items-center justify-between bg-white/5 p-3 rounded-lg">
-            <span class="text-sm text-[var(--color-text-primary)]">Status</span>
+            <span class="text-sm text-[var(--color-text-primary)]">{{ t('common.status') }}</span>
             <select v-model="modalForm.status" class="bg-transparent text-sm text-[var(--color-text-primary)] focus:outline-none">
-              <option value="active" class="bg-[var(--color-surface)]">Active</option>
-              <option value="inactive" class="bg-[var(--color-surface)]">Inactive</option>
+              <option value="active" class="bg-[var(--color-surface)]">{{ t('common.active') }}</option>
+              <option value="inactive" class="bg-[var(--color-surface)]">{{ t('common.inactive') }}</option>
             </select>
           </div>
           <div class="flex gap-3 pt-2">
-            <button type="button" @click="isModalOpen = false" class="btn-secondary flex-1">Cancel</button>
-            <button type="submit" class="btn-primary flex-1">{{ editingService ? 'Save Changes' : 'Add Service' }}</button>
+            <button type="button" @click="isModalOpen = false" class="btn-secondary flex-1">{{ t('common.cancel') }}</button>
+            <button type="submit" class="btn-primary flex-1">{{ editingService ? t('common.saveChanges') : t('services.add') }}</button>
           </div>
         </form>
       </div>

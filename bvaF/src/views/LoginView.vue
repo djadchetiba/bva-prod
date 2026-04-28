@@ -1,10 +1,12 @@
 <script setup>
+import { useI18n } from '@/composables/useI18n'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
 const authStore = useAuthStore()
+const { t } = useI18n()
 
 const form = ref({
   email: '',
@@ -22,7 +24,7 @@ const handleLogin = async () => {
     await authStore.login(form.value)
     router.push('/dashboard')
   } catch (err) {
-    error.value = err.response?.data?.message || 'Login failed. Please check your credentials.'
+    error.value = err.response?.data?.message || t('login.failed')
   } finally {
     loading.value = false
   }
@@ -39,7 +41,7 @@ const handleLogin = async () => {
         Bureau Visa Alger
       </h2>
       <p class="mt-1 text-center text-sm text-[var(--color-text-secondary)]">
-        Sign in to your account
+        {{ t('login.subtitle') }}
       </p>
     </div>
 
@@ -47,7 +49,7 @@ const handleLogin = async () => {
       <div class="bg-[var(--color-surface)] py-8 px-6 shadow sm:rounded-lg border border-[var(--color-border)]">
         <form class="space-y-5" @submit.prevent="handleLogin">
           <div>
-            <label for="email" class="form-label">Email address</label>
+            <label for="email" class="form-label">{{ t('login.emailAddress') }}</label>
             <input 
               id="email" 
               name="email" 
@@ -60,7 +62,7 @@ const handleLogin = async () => {
           </div>
 
           <div>
-            <label for="password" class="form-label">Password</label>
+            <label for="password" class="form-label">{{ t('common.password') }}</label>
             <div class="relative">
               <input 
                 id="password" 
@@ -87,7 +89,7 @@ const handleLogin = async () => {
               type="submit"
               :disabled="loading"
               class="btn-primary w-full py-2.5"
-            >{{ loading ? 'Signing in...' : 'Sign in' }}
+            >{{ loading ? t('login.signingIn') : t('login.signIn') }}
             </button>
           </div>
         </form>

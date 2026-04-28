@@ -7,6 +7,7 @@ const ui = useUiStore()
 
 onMounted(() => {
   ui.initTheme()
+  ui.setLanguage(ui.language)
 })
 </script>
 

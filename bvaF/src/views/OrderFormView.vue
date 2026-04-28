@@ -1,4 +1,5 @@
 <script setup>
+import { useI18n } from '@/composables/useI18n'
 import MainLayout from '@/components/layout/MainLayout.vue'
 import { ref, onMounted, computed } from 'vue'
 import { useServicesStore } from '@/stores/services'
@@ -8,6 +9,7 @@ import { useRouter } from 'vue-router'
 const servicesStore = useServicesStore()
 const ordersStore = useOrdersStore()
 const router = useRouter()
+const { t } = useI18n()
 const submitting = ref(false)
 const errorMsg = ref('')
 
@@ -57,11 +59,11 @@ const submitOrder = async () => {
   // Client-side validation
   for (const m of form.value.members) {
     if (m.is_main && m.phone && !isPhoneValid(m.phone)) {
-      errorMsg.value = 'Phone number must be exactly 10 digits.'
+      errorMsg.value = t('orderForm.phoneValidation')
       return
     }
     if (m.passport_number && !isPassportValid(m.passport_number)) {
-      errorMsg.value = 'Passport number must contain only digits.'
+      errorMsg.value = t('orderForm.passportValidation')
       return
     }
   }
@@ -72,7 +74,7 @@ const submitOrder = async () => {
       ...form.value,
       members: form.value.members.map(m => ({
         ...m,
-        first_name: m.first_name || 'Unknown',
+        first_name: m.first_name || t('common.unknown'),
         last_name: m.last_name || '.',
         phone: m.phone ? String(m.phone) : null,
         passport_number: m.passport_number ? String(m.passport_number) : null,
@@ -87,7 +89,7 @@ const submitOrder = async () => {
     if (serverErrors) {
       errorMsg.value = Object.values(serverErrors).flat().join(' | ')
     } else {
-      errorMsg.value = err.response?.data?.message || err.message || 'Failed to create order.'
+      errorMsg.value = err.response?.data?.message || err.message || t('orderForm.createFailed')
     }
   } finally {
     submitting.value = false
@@ -105,8 +107,8 @@ const selectedServicePrice = computed(() => {
     <div class="space-y-6">
       <div class="flex items-center justify-between">
         <div>
-          <h1 class="page-title">New Order</h1>
-          <p class="page-subtitle mt-1">Create a new visa application order.</p>
+          <h1 class="page-title">{{ t('orderForm.title') }}</h1>
+          <p class="page-subtitle mt-1">{{ t('orderForm.subtitle') }}</p>
         </div>
       </div>
 
@@ -123,25 +125,25 @@ const selectedServicePrice = computed(() => {
         <div class="card-base space-y-6 relative overflow-hidden">
           <div class="absolute top-0 left-0 w-1 h-full bg-[var(--color-primary)]"></div>
           <div class="flex items-center justify-between">
-            <h3 class="card-heading">Applicants</h3>
+            <h3 class="card-heading">{{ t('orderForm.applicants') }}</h3>
           </div>
 
           <div v-for="(member, index) in form.members" :key="index" class="p-5 rounded-lg border border-white/5 bg-white/[0.02] space-y-5 relative group">
             <div class="flex items-center justify-between mb-2">
-              <span class="section-subheading" v-if="member.is_main">Main Applicant</span>
-              <span class="section-subheading text-gray-500" v-else>Additional Member #{{ index }}</span>
+              <span class="section-subheading" v-if="member.is_main">{{ t('orderForm.mainApplicant') }}</span>
+              <span class="section-subheading text-gray-500" v-else>{{ t('orderForm.additionalMember', { index }) }}</span>
               
-              <button v-if="!member.is_main" @click.prevent="removeMember(index)" class="text-xs text-gray-500 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100">✕ Remove</button>
+              <button v-if="!member.is_main" @click.prevent="removeMember(index)" class="text-xs text-red-400 hover:text-red-300 transition-colors bg-red-400/10 px-2 py-1 rounded md:opacity-0 md:group-hover:opacity-100">✕ {{ t('orderForm.remove') }}</button>
             </div>
 
             <!-- First Name & Last Name -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label class="form-label">First Name <span class="required-asterisk">*</span></label>
+                <label class="form-label">{{ t('orderForm.firstName') }} <span class="required-asterisk">*</span></label>
                 <input type="text" v-model="member.first_name" required class="input-base h-11" />
               </div>
               <div>
-                <label class="form-label">Last Name <span class="required-asterisk">*</span></label>
+                <label class="form-label">{{ t('orderForm.lastName') }} <span class="required-asterisk">*</span></label>
                 <input type="text" v-model="member.last_name" required class="input-base h-11" />
               </div>
             </div>
@@ -149,7 +151,7 @@ const selectedServicePrice = computed(() => {
             <!-- Details grid -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               <div v-if="member.is_main">
-                <label class="form-label">Phone Number <span class="required-asterisk">*</span></label>
+                <label class="form-label">{{ t('orderForm.phoneNumber') }} <span class="required-asterisk">*</span></label>
                 <input 
                   type="tel" 
                   v-model="member.phone" 
@@ -159,10 +161,10 @@ const selectedServicePrice = computed(() => {
                   class="input-base h-11" 
                   @input="member.phone = member.phone.replace(/\D/g, '').slice(0, 10)"
                 />
-                <p v-if="member.phone && member.phone.length !== 10" class="text-[10px] text-amber-400 mt-1">Must be exactly 10 digits</p>
+                <p v-if="member.phone && member.phone.length !== 10" class="text-[10px] text-amber-400 mt-1">{{ t('orderForm.mustBe10Digits') }}</p>
               </div>
               <div :class="{ 'sm:col-span-2 lg:col-span-1': !member.is_main }">
-                <label class="form-label">Passport Number</label>
+                <label class="form-label">{{ t('orderForm.passportNumber') }}</label>
                 <input 
                   type="text" 
                   v-model="member.passport_number" 
@@ -171,33 +173,33 @@ const selectedServicePrice = computed(() => {
                 />
               </div>
               <div>
-                <label class="form-label">Expiry Date</label>
+                <label class="form-label">{{ t('orderForm.expiryDate') }}</label>
                 <input type="date" v-model="member.passport_expiry" class="input-base h-11" />
               </div>
               <div>
-                <label class="form-label">Place of Extraction</label>
+                <label class="form-label">{{ t('orderForm.placeOfExtraction') }}</label>
                 <input type="text" v-model="member.passport_wilaya" class="input-base h-11" />
               </div>
             </div>
           </div>
 
-          <button @click.prevent="addMember" class="btn-add-member">+ Add another member</button>
+          <button @click.prevent="addMember" class="btn-add-member">+ {{ t('orderForm.addAnotherMember') }}</button>
         </div>
 
         <!-- Service & Payment Section -->
         <div class="card-base space-y-6">
-          <h3 class="card-heading">Service details</h3>
+          <h3 class="card-heading">{{ t('orderForm.serviceDetails') }}</h3>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label class="form-label">Visa Line <span class="required-asterisk">*</span></label>
+              <label class="form-label">{{ t('orderForm.visaLine') }} <span class="required-asterisk">*</span></label>
               <div class="relative">
                 <select v-model="form.service_id" required class="input-base h-11 appearance-none cursor-pointer">
-                  <option value="" disabled>Select a service...</option>
-                  <optgroup label="Favorites">
+                  <option value="" disabled>{{ t('orderForm.selectService') }}</option>
+                  <optgroup :label="t('common.favorites')">
                     <option v-for="s in servicesStore.services.filter(s => s.is_favorite)" :key="s.id" :value="s.id">{{ s.name }} - {{ s.price }} DZD</option>
                   </optgroup>
-                  <optgroup label="Others">
+                  <optgroup :label="t('common.others')">
                     <option v-for="s in servicesStore.services.filter(s => !s.is_favorite)" :key="s.id" :value="s.id">{{ s.name }} - {{ s.price }} DZD</option>
                   </optgroup>
                 </select>
@@ -205,39 +207,39 @@ const selectedServicePrice = computed(() => {
             </div>
 
             <div>
-              <label class="form-label">Payment Status <span class="required-asterisk">*</span></label>
+              <label class="form-label">{{ t('orderForm.paymentStatus') }} <span class="required-asterisk">*</span></label>
               <div class="relative">
                 <select v-model="form.payment_status" class="input-base h-11 appearance-none cursor-pointer">
-                  <option value="no_payment">Pending (No payment)</option>
-                  <option value="deposit">Deposit taken</option>
-                  <option value="paid">Fully paid</option>
+                  <option value="no_payment">{{ t('orderForm.pendingNoPayment') }}</option>
+                  <option value="deposit">{{ t('orderForm.depositTaken') }}</option>
+                  <option value="paid">{{ t('orderForm.fullyPaid') }}</option>
                 </select>
               </div>
             </div>
 
             <div v-if="form.payment_status === 'deposit'" class="md:col-span-2">
-              <label class="form-label">Deposit Amount (DZD) <span class="required-asterisk">*</span></label>
+              <label class="form-label">{{ t('orderForm.depositAmount') }} <span class="required-asterisk">*</span></label>
               <input type="number" v-model="form.deposit_amount" required min="0" class="input-base h-11" />
             </div>
           </div>
 
           <div>
-            <label class="form-label">Internal Notes</label>
+            <label class="form-label">{{ t('orderForm.internalNotes') }}</label>
             <textarea v-model="form.notes" rows="3" class="input-base resize-none py-3"></textarea>
           </div>
           
-          <div class="pt-4 border-t border-white/5 flex items-center justify-between">
+          <div class="pt-4 border-t border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div v-if="form.service_id">
-              <p class="text-sm text-[var(--color-text-secondary)]">Total Amount</p>
+              <p class="text-[10px] uppercase tracking-wider text-[var(--color-text-secondary)] font-bold">{{ t('orderForm.totalAmount') }}</p>
               <p class="text-2xl font-bold text-[var(--color-text-primary)]">{{ selectedServicePrice * form.members.length }} <span class="text-sm font-bold text-[var(--color-primary)]">DZD</span></p>
             </div>
             <div v-else></div>
             
-            <div class="flex gap-3">
-              <button type="button" @click="$router.push('/orders')" class="btn-secondary">Cancel</button>
-              <button type="submit" :disabled="submitting" class="btn-primary flex items-center gap-2">
-                <span v-if="submitting">Creating...</span>
-                <span v-else>Create Order</span>
+            <div class="flex gap-3 w-full sm:w-auto">
+              <button type="button" @click="$router.push('/orders')" class="btn-secondary flex-1 sm:flex-none">{{ t('common.cancel') }}</button>
+              <button type="submit" :disabled="submitting" class="btn-primary flex-1 sm:flex-none flex items-center justify-center gap-2 h-11">
+                <span v-if="submitting">{{ t('orderForm.creating') }}</span>
+                <span v-else>{{ t('orderForm.createOrder') }}</span>
               </button>
             </div>
           </div>
