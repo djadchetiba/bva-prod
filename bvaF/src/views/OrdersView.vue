@@ -1,5 +1,6 @@
 <script setup>
 import { useI18n } from '@/composables/useI18n'
+import { useCountryFlag } from '@/composables/useCountryFlag'
 import MainLayout from '@/components/layout/MainLayout.vue'
 import { ref, onMounted, computed, watch } from 'vue'
 import { useOrdersStore } from '@/stores/orders'
@@ -10,6 +11,7 @@ const ordersStore = useOrdersStore()
 const auth = useAuthStore()
 const route = useRoute()
 const { locale, t } = useI18n()
+const { formatServiceNameWithFlag } = useCountryFlag()
 
 const filters = ref({
   payment_status: 'all',
@@ -138,7 +140,7 @@ const getMainClient = (order) => {
                 <td class="table-cell">
                   <span class="flex items-center text-sm text-[var(--color-text-secondary)]">
                     <div class="w-1.5 h-1.5 rounded-full bg-blue-500 mr-2"></div>
-                    {{ order.service ? order.service.name : t('common.unknown') }}
+                    {{ order.service ? formatServiceNameWithFlag(order.service.name) : t('common.unknown') }}
                   </span>
                 </td>
                 <td class="table-cell text-sm text-[var(--color-text-secondary)]">{{ order.agent ? order.agent.name : '' }}</td>
