@@ -35,12 +35,19 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        return [
+        // Skip user data for API requests to prevent infinite recursion
+        $shared = [
             ...parent::share($request),
             'name' => config('app.name'),
-            'auth' => [
-                'user' => $request->user(),
-            ],
         ];
+
+        // Only add auth user data for non-API requests
+        if (!$request->is('api/*')) {
+            $shared['auth'] = [
+                'user' => $request->user(),
+            ];
+        }
+
+        return $shared;
     }
 }

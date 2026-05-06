@@ -24,10 +24,15 @@ class ServiceController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'price' => ['required', 'numeric', 'min:0'],
+            'max_discount' => ['sometimes', 'numeric', 'min:0'],
             'is_favorite' => ['sometimes', 'boolean'],
             'status' => ['sometimes', Rule::in(['active', 'inactive'])],
+            'sub_services' => ['sometimes', 'array'],
+            'sub_services.*.name' => ['required_with:sub_services', 'string', 'max:255'],
+            'sub_services.*.price' => ['required_with:sub_services', 'numeric', 'min:0'],
         ]);
+
+        // Price is auto-calculated from sub_services in the model's saving boot
         $service = Service::create($validated);
         return response()->json($service, 201);
     }
@@ -43,14 +48,20 @@ class ServiceController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Service $service): JsonResponse
+    public function update(Request $request, $id): JsonResponse
     {
+        $service = Service::findOrFail($id);
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'price' => ['sometimes', 'numeric', 'min:0'],
+            'max_discount' => ['sometimes', 'numeric', 'min:0'],
             'is_favorite' => ['sometimes', 'boolean'],
             'status' => ['sometimes', Rule::in(['active', 'inactive'])],
+            'sub_services' => ['sometimes', 'array'],
+            'sub_services.*.name' => ['required_with:sub_services', 'string', 'max:255'],
+            'sub_services.*.price' => ['required_with:sub_services', 'numeric', 'min:0'],
         ]);
+
+        // Price is auto-calculated from sub_services in the model's saving boot
         $service->update($validated);
         return response()->json($service->refresh());
     }
@@ -58,8 +69,9 @@ class ServiceController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Service $service): JsonResponse
+    public function destroy($id): JsonResponse
     {
+        $service = Service::findOrFail($id);
         if ($service->orders()->exists()) {
             return response()->json([
                 'message' => 'Cannot delete this service because it has existing orders. Please remove or reassign those orders first.'
@@ -70,8 +82,9 @@ class ServiceController extends Controller
         return response()->json(['message' => 'Service deleted.']);
     }
 
-    public function toggleFavorite(Service $service): JsonResponse
+    public function toggleFavorite($id): JsonResponse
     {
+        $service = Service::findOrFail($id);
         $service->update(['is_favorite' => ! $service->is_favorite]);
         return response()->json($service->refresh());
     }

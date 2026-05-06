@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #1a1a2e;
-  --color-surface: #16213e;
-  --color-surface-2: #0f3460;
-  --color-sidebar: #111827;
-  --color-sidebar-active: #1e3a5f;
-  --color-primary: #2dd4bf;
+  --color-background: #020b1a;
+  --color-surface: #051430;
+  --color-surface-2: #08214a;
+  --color-sidebar: #01060f;
+  --color-sidebar-active: #054090;
+  --color-primary: #ffb91d;
   --color-text-primary: #ffffff;
-  --color-text-secondary: #9ca3af;
-  --color-text-label: #6b7280;
-  --color-border: rgba(255, 255, 255, 0.08);
+  --color-text-secondary: #f8fafc;
+  --color-text-label: #f1f5f9;
+  --color-border: rgba(255, 255, 255, 0.2);
   --color-green: #4ade80;
   --color-red: #f87171;
   --color-amber: #fb923c;
@@ -30,40 +30,40 @@ body {
   color-scheme: light;
   
   /* Surfaces */
-  --color-bg-app: #F0F2F5;
+  --color-bg-app: #F0F4F8;
   --color-bg-sidebar: #FFFFFF;
   --color-bg-navbar: #FFFFFF;
   --color-bg-card: #FFFFFF;
   --color-bg-input: #FFFFFF;
   --color-bg-input-hover: #F8FAFC;
   --color-bg-dropdown: #FFFFFF;
-  --color-bg-dropdown-item-hover: #F1F5F9;
-  --color-bg-table-header: #F8FAFC;
+  --color-bg-dropdown-item-hover: #EBF2FA;
+  --color-bg-table-header: #F1F5F9;
   --color-bg-table-row-hover: #F8FAFC;
-  --color-bg-badge: #F1F5F9;
+  --color-bg-badge: #EBF2FA;
 
   /* Borders */
-  --color-border-default: #E2E8F0;
-  --color-border-input: #CBD5E1;
-  --color-border-input-focus: #0D9488;
-  --color-border-card: #E2E8F0;
-  --color-border-sidebar: #E2E8F0;
-  --color-border-divider: #F1F5F9;
+  --color-border-default: #CBD5E1;
+  --color-border-input: #94A3B8;
+  --color-border-input-focus: #054090;
+  --color-border-card: #CBD5E1;
+  --color-border-sidebar: #CBD5E1;
+  --color-border-divider: #E2E8F0;
 
   /* Text */
-  --color-text-primary: #0F172A;
-  --color-text-secondary: #475569;
-  --color-text-muted: #94A3B8;
-  --color-text-input: #1E293B;
-  --color-text-label: #374151;
-  --color-text-nav-active: #0D9488;
-  --color-text-nav-idle: #64748B;
-  --color-text-link: #0D9488;
+  --color-text-primary: #020B1A;
+  --color-text-secondary: #1E293B;
+  --color-text-muted: #475569;
+  --color-text-input: #020B1A;
+  --color-text-label: #0F172A;
+  --color-text-nav-active: #054090;
+  --color-text-nav-idle: #334155;
+  --color-text-link: #054090;
 
   /* Brand / Accent */
-  --color-brand-primary: #0D9488;
-  --color-brand-primary-hover: #0F766E;
-  --color-brand-primary-light: #CCFBF1;
+  --color-brand-primary: #054090;
+  --color-brand-primary-hover: #043270;
+  --color-brand-primary-light: #EBF2FA;
 
   /* Semantic Status */
   --color-status-success: #16A34A;
@@ -103,13 +103,14 @@ body {
 /* Base custom styles */
 .input-base {
   background-color: var(--color-surface);
-  border: 1px solid rgba(150, 150, 150, 0.2);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   color: var(--color-text-primary);
-  padding: 0.5rem 0.75rem;
+  padding: 0.75rem 1rem;
   width: 100%;
   appearance: none;
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 500;
   transition: all 0.2s ease;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
@@ -125,7 +126,7 @@ select.input-base {
   background-repeat: no-repeat;
   background-position: right 1rem center;
   background-size: 1em;
-  padding-right: 2.5rem;
+  padding: 0.5rem 2.5rem 0.5rem 1rem;
   cursor: pointer;
 }
 
@@ -136,22 +137,22 @@ select.input-base:hover {
 select.input-base option, select.input-base optgroup {
   background-color: var(--color-surface);
   color: var(--color-text-primary);
-  padding: 8px;
-  font-size: 14px;
+  padding: 10px;
+  font-size: 15px;
 }
 
 .light-theme select.input-base {
-  background-color: #ffffff;
-  border-color: #e2e8f0;
+  background-color: var(--color-bg-input);
+  border-color: var(--color-border-input);
 }
 .light-theme .input-base {
-  background-color: #ffffff;
-  border-color: #e2e8f0;
-  color: #0f172a;
+  background-color: var(--color-bg-input);
+  border-color: var(--color-border-input);
+  color: var(--color-text-input);
 }
 
 .btn-primary {
-  @apply bg-[var(--color-primary)] text-[#0f1923] font-semibold rounded px-4 py-2 hover:bg-teal-300 transition-colors text-sm;
+  @apply bg-[var(--color-primary)] text-[#0f1923] font-bold rounded-md px-5 py-2.5 hover:brightness-110 transition-all text-sm uppercase tracking-wide;
 }
 
 .light-theme .btn-primary {
@@ -163,7 +164,7 @@ select.input-base option, select.input-base optgroup {
 }
 
 .btn-secondary {
-  @apply bg-transparent border border-white/15 text-white rounded px-4 py-2 hover:bg-white/5 transition-colors text-sm;
+  @apply bg-transparent border border-white/15 text-white rounded-md px-5 py-2.5 hover:bg-white/5 transition-colors text-sm font-semibold uppercase tracking-wide;
 }
 
 .light-theme .btn-secondary {
@@ -176,11 +177,11 @@ select.input-base option, select.input-base optgroup {
 }
 
 .btn-danger {
-  @apply bg-red-400/15 text-[var(--color-red)] rounded px-4 py-2 hover:bg-red-400/25 transition-colors text-sm;
+  @apply bg-red-400/15 text-[var(--color-red)] rounded px-5 py-2.5 hover:bg-red-400/25 transition-colors text-base;
 }
 
 .topbar-btn {
-  @apply text-[13px] font-medium px-2.5 py-1 rounded transition-colors;
+  @apply text-[14px] font-medium px-3 py-1.5 rounded transition-colors;
   color: var(--color-text-secondary);
 }
 .topbar-btn:hover {
@@ -192,7 +193,7 @@ select.input-base option, select.input-base optgroup {
 }
 
 .card-base {
-  @apply bg-[var(--color-surface)] border border-white/10 rounded-lg p-5;
+  @apply bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg;
 }
 
 .light-theme .card-base {
@@ -201,9 +202,9 @@ select.input-base option, select.input-base optgroup {
 }
 
 .nav-section-label {
-  @apply px-3 text-[10px] font-semibold uppercase tracking-widest mb-2;
+  @apply px-3 text-[10px] font-bold uppercase tracking-widest mb-2;
   color: var(--color-text-secondary);
-  opacity: 0.5;
+  opacity: 0.6;
 }
 
 .light-theme .nav-section-label {
@@ -214,11 +215,11 @@ select.input-base option, select.input-base optgroup {
 .form-label {
   display: block;
   font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-label);
-  text-transform: none;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   margin-bottom: 6px;
-  letter-spacing: 0;
 }
 
 .form-label .required-asterisk {
@@ -230,15 +231,15 @@ select.input-base option, select.input-base optgroup {
 }
 
 .card-heading {
-  @apply text-lg font-bold text-[var(--color-text-primary)] flex items-center;
+  @apply text-lg font-bold text-[var(--color-text-primary)] flex items-center tracking-tight;
 }
 
 .section-subheading {
-  @apply text-[13px] font-bold text-[var(--color-primary)] uppercase mb-4 tracking-[0.04em];
+  @apply text-[13px] font-bold text-[var(--color-primary)] uppercase mb-4 tracking-[0.06em];
 }
 
 .page-title {
-  @apply text-[24px] font-bold text-[var(--color-text-primary)];
+  @apply text-[22px] font-bold text-[var(--color-text-primary)] tracking-tight;
 }
 
 .page-subtitle {
@@ -246,7 +247,7 @@ select.input-base option, select.input-base optgroup {
 }
 
 .btn-add-member {
-  @apply flex items-center text-sm font-medium text-[var(--color-primary)] transition-colors bg-[var(--color-primary)]/10 px-4 py-2 rounded-lg;
+  @apply flex items-center text-base font-medium text-[var(--color-primary)] transition-colors bg-[var(--color-primary)]/10 px-5 py-2.5 rounded-lg;
 }
 
 .light-theme .btn-add-member {
@@ -262,7 +263,8 @@ select.input-base option, select.input-base optgroup {
 }
 
 .table-header {
-  @apply text-[var(--color-text-label)] uppercase text-[11px] tracking-widest px-4 py-3;
+  @apply text-[var(--color-text-secondary)] uppercase text-[11px] font-bold tracking-wider px-4 py-3;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .light-theme .table-header {
@@ -282,7 +284,7 @@ select.input-base option, select.input-base optgroup {
 }
 
 .table-cell {
-  @apply px-4 py-4 text-sm;
+  @apply px-4 py-3.5 text-[14px] font-medium;
 }
 
 .light-theme .table-cell {
@@ -290,7 +292,7 @@ select.input-base option, select.input-base optgroup {
 }
 
 .badge {
-  @apply px-2.5 py-1 rounded-full text-xs font-medium;
+  @apply px-2.5 py-1 rounded-md text-[12px] font-semibold tracking-wide;
 }
 
 /* Light theme overrides for Status Badges — colors only */
@@ -315,11 +317,11 @@ select.input-base option, select.input-base optgroup {
 }
 
 .kpi-label {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
   color: var(--color-text-secondary);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   margin-bottom: 0.25rem;
 }
 
@@ -328,8 +330,8 @@ select.input-base option, select.input-base optgroup {
 }
 
 .kpi-value {
-  font-size: 26px;
-  font-weight: 700;
+  font-size: 24px;
+  font-weight: 800;
   color: var(--color-text-primary);
 }
 
@@ -359,10 +361,10 @@ select.input-base option, select.input-base optgroup {
 
 .trend-pill {
   @apply flex items-center;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   border-radius: 999px;
-  padding: 2px 8px;
+  padding: 3px 10px;
 }
 
 .trend-pill.positive {
@@ -448,13 +450,15 @@ select.input-base option, select.input-base optgroup {
 
 /* ── Action Buttons ── */
 .action-btn {
-  padding: 4px 12px;
+  padding: 5px 12px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   border-radius: 6px;
   transition: all 0.15s ease;
   cursor: pointer;
   border: 1px solid transparent;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .action-btn-edit {
@@ -478,9 +482,9 @@ select.input-base option, select.input-base optgroup {
 }
 
 .light-theme .action-btn-edit {
-  color: #64748B;
-  background: #F1F5F9;
-  border: 1px solid #E2E8F0;
+  color: #475569;
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
 }
 .light-theme .action-btn-edit:hover {
   color: var(--color-brand-primary);
@@ -489,9 +493,9 @@ select.input-base option, select.input-base optgroup {
 }
 
 .light-theme .action-btn-delete {
-  color: #64748B;
-  background: #F1F5F9;
-  border: 1px solid #E2E8F0;
+  color: #475569;
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
 }
 .light-theme .action-btn-delete:hover {
   color: #DC2626;
@@ -529,4 +533,35 @@ select.input-base option, select.input-base optgroup {
 /* ── Inline-styled tables (Activity, Cashflow) — light theme fixes ── */
 .light-theme .bg-\[var\(--color-surface\)\] {
   background-color: #FFFFFF !important;
+}
+
+/* ── Light theme: green/red text in hero & KPI ── */
+.light-theme .text-green-400 {
+  color: var(--color-status-success) !important;
+}
+.light-theme .text-red-400 {
+  color: var(--color-status-danger) !important;
+}
+
+/* ── Light theme: bg-white/50 sub-service items ── */
+.light-theme .bg-white\/\[0\.02\] {
+  background-color: #F8FAFC !important;
+}
+.light-theme .bg-white\/\[0\.03\] {
+  background-color: #F8FAFC !important;
+}
+
+/* ── Light theme: bg-white/5 toggle backgrounds ── */
+.light-theme .bg-white\/5 {
+  background-color: #F1F5F9 !important;
+}
+
+/* ── Remove spinner arrows from number inputs ── */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
 }

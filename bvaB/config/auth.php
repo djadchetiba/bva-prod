@@ -16,8 +16,8 @@ return [
     */
 
     'defaults' => [
-        'guard' => ['web', 'api'],
-        'passwords' => env('AUTH_PASSWORD_BROKER', 'users'),
+    'guard' => 'api',
+    'passwords' => env('AUTH_PASSWORD_BROKER', 'users'),
     ],
 
     /*

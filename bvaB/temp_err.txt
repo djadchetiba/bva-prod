@@ -1,0 +1,5 @@
+﻿#52 C:/Users/hp/bvalger/bvaB/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1220): Illuminate/Foundation/Http/Kernel->handle()
+#53 C:/Users/hp/bvalger/bvaB/public/index.php(20): Illuminate/Foundation/Application->handleRequest()
+#54 C:/Users/hp/bvalger/bvaB/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php(23): require_once('...')
+#55 {main}
+"} 

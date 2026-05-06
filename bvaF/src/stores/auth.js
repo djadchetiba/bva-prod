@@ -21,9 +21,19 @@ export const useAuthStore = defineStore('auth', {
     },
     async me() {
       if (!this.token) return
-      const { data } = await api.get('/auth/me')
-      this.user = data
-      this.role = data.role
+      try {
+        const { data } = await api.get('/auth/me')
+        this.user = data
+        this.role = data.role
+      } catch (error) {
+        console.error('Failed to fetch user data:', error)
+        // Clear invalid token
+        this.token = null
+        this.user = null
+        this.role = null
+        localStorage.removeItem('bvab_token')
+        localStorage.removeItem('bvab_role')
+      }
     },
     async logout() {
       try {

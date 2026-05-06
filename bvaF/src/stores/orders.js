@@ -5,11 +5,21 @@ export const useOrdersStore = defineStore('orders', {
   state: () => ({
     orders: [],
     currentOrder: null,
+    currentPage: 1,
+    lastPage: 1,
+    total: 0,
+    perPage: 10,
   }),
   actions: {
     async fetchOrders(params = {}) {
       const { data } = await api.get('/orders', { params })
       this.orders = data.data || data
+      if (data.current_page !== undefined) {
+        this.currentPage = data.current_page
+        this.lastPage = data.last_page
+        this.total = data.total
+        this.perPage = data.per_page
+      }
     },
     async fetchOrder(id) {
       const { data } = await api.get(`/orders/${id}`)

@@ -6,6 +6,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,8 +17,17 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
-            HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+        ]);
+
+        // Apply HandleInertiaRequests only to specific web route groups
+        $middleware->group('inertia', [
+            HandleInertiaRequests::class,
+        ]);
+
+        // Keep SubstituteBindings for route model binding; omit Sanctum's stateful middleware to prevent recursion
+        $middleware->group('api', [
+            SubstituteBindings::class,
         ]);
 
         $middleware->alias([

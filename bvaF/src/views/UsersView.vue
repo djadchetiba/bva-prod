@@ -119,7 +119,7 @@ const toggleStatus = async (user) => {
             </thead>
             <tbody>
               <tr v-for="user in filteredUsers" :key="user.id" class="table-row">
-                <td class="table-cell font-medium text-[var(--color-text-primary)]">
+                <td class="table-cell font-semibold text-[var(--color-text-primary)]">
                   <div class="flex items-center">
                     <div class="h-8 w-8 rounded-full bg-[var(--color-primary)]/20 text-[var(--color-primary)] flex items-center justify-center font-bold mr-3">
                       {{ user.name.charAt(0).toUpperCase() }}
@@ -154,11 +154,11 @@ const toggleStatus = async (user) => {
     </div>
 
     <!-- Modal Form -->
-    <div v-if="isModalOpen" class="fixed inset-0 bg-[#0f1923]/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div v-if="isModalOpen" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div class="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg w-full max-w-md overflow-hidden shadow-2xl">
-        <div class="p-6 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
+        <div class="p-6 border-b border-[var(--color-border)] flex justify-between items-center bg-white/[0.02]">
           <h3 class="text-xl font-bold text-[var(--color-text-primary)]">{{ editingUser ? t('users.editUser') : t('users.addUser') }}</h3>
-          <button @click="isModalOpen = false" class="text-gray-400 hover:text-white transition-colors text-sm">✕</button>
+          <button @click="isModalOpen = false" class="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors text-sm">✕</button>
         </div>
         <form @submit.prevent="submitUser" class="p-6 space-y-4">
           <p v-if="error" class="text-red-400 text-sm bg-red-400/10 border border-red-400/20 rounded px-3 py-2">{{ error }}</p>
@@ -196,7 +196,7 @@ const toggleStatus = async (user) => {
               </select>
             </div>
           </div>
-          <div v-if="form.role === 'agent'" class="flex items-center gap-3 p-3 rounded-lg bg-white/[0.02] border border-white/5">
+          <div v-if="form.role === 'agent'" class="flex items-center gap-3 p-3 rounded-lg bg-white/[0.02] border border-[var(--color-border)]">
             <button type="button" @click="form.can_edit_after_lock = !form.can_edit_after_lock" 
               class="relative w-10 h-5 rounded-full transition-colors duration-200 shrink-0"
               :class="form.can_edit_after_lock ? 'bg-[var(--color-primary)]' : 'bg-gray-600'">

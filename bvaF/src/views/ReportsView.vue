@@ -12,7 +12,7 @@ const { t } = useI18n()
 const chartData = ref({
   labels: [],
   datasets: [{
-    label: t('reports.orderCount'),
+    label: t('reports.clientCount'),
     data: [],
     backgroundColor: [
       'rgba(45, 212, 191, 0.8)',
@@ -53,7 +53,7 @@ const fetchReports = async () => {
     chartData.value = {
       labels: data.map(s => s.service_name || s.name),
       datasets: [{
-        label: t('reports.orderCount'),
+        label: t('reports.clientCount'),
         data: data.map(s => s.count),
         backgroundColor: [
           'rgba(45, 212, 191, 0.8)',
@@ -97,8 +97,8 @@ watch(period, () => {
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-2 card-base">
-          <h3 class="text-lg font-bold text-[var(--color-text-primary)] mb-6">{{ t('reports.ordersPerService') }}</h3>
+        <div class="lg:col-span-2 card-base p-5">
+          <h3 class="text-lg font-bold text-[var(--color-text-primary)] mb-6">{{ t('reports.clientsPerService') }}</h3>
           <div class="h-80">
             <Bar :data="chartData" :options="chartOptions" />
           </div>
@@ -113,7 +113,7 @@ watch(period, () => {
               <thead>
                 <tr>
                   <th class="table-header">{{ t('common.service') }}</th>
-                  <th class="table-header text-right">{{ t('reports.orders') }}</th>
+                  <th class="table-header text-right">{{ t('reports.clients') }}</th>
                   <th class="table-header text-right">%</th>
                 </tr>
               </thead>

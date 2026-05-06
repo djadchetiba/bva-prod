@@ -13,10 +13,18 @@ class Order extends Model
         'agent_id',
         'service_id',
         'payment_status',
+        'processing_status',
         'deposit_amount',
         'total_amount',
+        'discount',
+        'selected_sub_services',
         'notes',
         'locked_at',
+    ];
+
+    protected $hidden = [
+        'members',
+        'transactions',
     ];
 
     protected function casts(): array
@@ -24,7 +32,10 @@ class Order extends Model
         return [
             'deposit_amount' => 'integer',
             'total_amount' => 'integer',
+            'discount' => 'integer',
+            'selected_sub_services' => 'array',
             'locked_at' => 'datetime',
+            'processing_status' => 'string',
         ];
     }
 

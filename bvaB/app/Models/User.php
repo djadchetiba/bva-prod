@@ -13,7 +13,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'password', 'role', 'status', 'can_edit_after_lock'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'orders', 'transactions'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -31,6 +31,11 @@ class User extends Authenticatable
             'password' => 'hashed',
             'can_edit_after_lock' => 'boolean',
         ];
+    }
+
+    public function setNameAttribute(string $value): void
+    {
+        $this->attributes['name'] = mb_strtoupper($value);
     }
 
     public function orders(): HasMany
